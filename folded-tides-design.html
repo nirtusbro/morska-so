@@ -138,9 +138,10 @@ button{-webkit-tap-highlight-color:transparent;font:inherit}
   <sc-if value="{{lcOn}}" hint-placeholder-val="{{false}}">
     <div style="background:#8a5a8f;color:#fff;text-align:center;font-weight:800;font-size:14px;padding:7px 12px">{{lcText}}</div>
   </sc-if>
-  <div style="display:flex;gap:10px;padding:6px 14px;overflow-x:auto;flex:none">
+  <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column">
+  <div style="display:flex;flex-direction:{{oppDir}};gap:{{oppGap}};padding:6px 14px;overflow-x:auto;flex:none">
     <sc-for list="{{opps}}" as="o" hint-placeholder-count="3">
-      <div style="flex:1;min-width:200px;background:rgba(247,241,227,.06);border-radius:14px;padding:10px 12px;box-shadow:{{o.ring}}">
+      <div style="flex:1;min-width:{{oppMin}};background:rgba(247,241,227,.06);border-radius:14px;padding:{{oppPad}};box-shadow:{{o.ring}}">
         <div style="display:flex;align-items:center;gap:8px">
           <div style="width:32px;height:32px;border-radius:50%;background:{{o.av}};color:#22335a;display:flex;align-items:center;justify-content:center;font-weight:800">{{o.init}}</div>
           <div style="font-weight:800">{{o.name}}</div>
@@ -149,22 +150,24 @@ button{-webkit-tap-highlight-color:transparent;font:inherit}
           <sc-if value="{{o.prot}}" hint-placeholder-val="{{false}}"><div style="font-size:11px;font-weight:800;border:1px solid #5aa88a;color:#5aa88a;border-radius:999px;padding:2px 9px">SAFE</div></sc-if>
           <div style="margin-left:auto;font-weight:800;color:#f2c94c">{{o.total}}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;min-height:48px">
+        <div style="display:flex;align-items:center;gap:8px;margin-top:{{oppRowMt}};min-height:0">
           <dc-import name="Card" back="{{true}}" w="{{oppW}}" hint-size="34px,48px"></dc-import>
           <div style="font-weight:800;font-size:14px">{{o.handN}}</div>
           <sc-if value="{{o.playedOn}}" hint-placeholder-val="{{false}}">
-            <div style="display:flex;gap:4px;margin-left:8px;overflow:hidden">
+            <div style="display:flex;gap:4px;margin-left:8px;overflow-x:auto">
               <sc-for list="{{o.played}}" as="pc" hint-placeholder-count="0">
                 <dc-import name="Card" card="{{pc.card}}" w="{{oppW}}" hint-size="34px,48px"></dc-import>
               </sc-for>
             </div>
           </sc-if>
         </div>
-        <div style="font-size:12px;color:rgba(247,241,227,.6);margin-top:6px;font-style:italic">{{o.last}}</div>
+        <sc-if value="{{showOppLast}}" hint-placeholder-val="{{true}}">
+          <div style="font-size:12px;color:rgba(247,241,227,.6);margin-top:6px;font-style:italic">{{o.last}}</div>
+        </sc-if>
       </div>
     </sc-for>
   </div>
-  <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);padding:8px 14px;flex-wrap:wrap;min-height:0;overflow:auto">
+  <div style="flex:1 0 auto;display:flex;align-items:center;align-content:center;justify-content:center;gap:{{centerGap}};padding:8px 14px;flex-wrap:wrap;min-height:0;overflow:{{centerOv}}">
     <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
       <sc-if value="{{deckHas}}" hint-placeholder-val="{{true}}">
         <button onClick="{{drawTwo}}" aria-label="Draw two cards from the deck" style="border:none;background:none;padding:0;cursor:pointer;border-radius:10px;animation:{{deckAnim}}" style-focus="outline:3px solid #f2c94c;outline-offset:3px">
@@ -179,7 +182,7 @@ button{-webkit-tap-highlight-color:transparent;font:inherit}
     <div style="text-align:center;order:{{bannerOrder}};width:{{bannerW}}">
       <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(18px,3vw,26px);color:{{turnColor}}">{{turnName}}</div>
       <div style="font-size:14px;color:rgba(247,241,227,.75);max-width:300px;margin:4px auto 0">{{phaseMsg}}</div>
-      <div style="font-size:12px;color:rgba(247,241,227,.45);margin-top:4px">{{dirText}}</div>
+      <sc-if value="{{showDir}}" hint-placeholder-val="{{true}}"><div style="font-size:12px;color:rgba(247,241,227,.45);margin-top:4px">{{dirText}}</div></sc-if>
     </div>
     <div style="display:flex;gap:16px">
       <sc-for list="{{piles}}" as="pl" hint-placeholder-count="2">
@@ -197,6 +200,7 @@ button{-webkit-tap-highlight-color:transparent;font:inherit}
       </sc-for>
     </div>
   </div>
+  </div>
   <div style="flex:none;padding:6px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center">
     <div style="font-weight:800;font-size:15px;color:#f2c94c">{{myScoreText}}</div>
     <sc-if value="{{meProt}}" hint-placeholder-val="{{false}}"><div style="font-size:12px;font-weight:800;border:1px solid #5aa88a;color:#5aa88a;border-radius:999px;padding:3px 10px">HAND REVEALED · SAFE</div></sc-if>
@@ -212,14 +216,14 @@ button{-webkit-tap-highlight-color:transparent;font:inherit}
     </sc-if>
   </div>
   <sc-if value="{{myPlayedOn}}" hint-placeholder-val="{{false}}">
-    <div style="flex:none;display:flex;gap:6px;justify-content:center;padding:0 14px 4px;align-items:center">
+    <div style="flex:none;display:flex;gap:6px;justify-content:{{myPlayedJust}};padding:0 14px 4px;align-items:center;overflow-x:auto">
       <div style="font-size:12px;font-weight:800;color:rgba(247,241,227,.55)">Your played pairs:</div>
       <sc-for list="{{myPlayed}}" as="mp" hint-placeholder-count="0">
         <dc-import name="Card" card="{{mp.card}}" w="{{oppW}}" hint-size="34px,48px"></dc-import>
       </sc-for>
     </div>
   </sc-if>
-  <div style="flex:none;display:flex;overflow-x:auto;gap:{{handGap}};padding:18px 16px 14px;padding-left:{{handPad}};justify-content:{{handJustify}}">
+  <div style="flex:none;display:flex;overflow-x:auto;gap:{{handGap}};padding:{{handRowPad}};padding-left:{{handPad}};justify-content:{{handJustify}}">
     <sc-for list="{{hand}}" as="h" hint-placeholder-count="0">
       <button onClick="{{h.click}}" aria-label="{{h.aria}}" style="position:relative;border:none;background:none;padding:0;cursor:pointer;margin-left:{{handOverlap}};border-radius:10px;flex:none" style-hover="transform:translateY(-8px);z-index:10" style-focus="outline:3px solid #f2c94c;outline-offset:3px;z-index:10">
         <dc-import name="Card" card="{{h.card}}" w="{{handW}}" sel="{{h.sel}}" glow="{{h.glow}}" hint-size="110px,154px"></dc-import>
@@ -792,9 +796,13 @@ class Component extends DCLogic {
       deckN: 0, deckHas: false, deckEmptyF: false, canDraw: false, drawTwo: () => this.drawTwo(), deckAnim: 'none',
       myScoreText: '', meProt: false, canPair: false, pairLabel: '', playPair: () => this.playPair(), selReason: '', selReasonOn: false,
       canEnd: false, endLabel: 'End turn', endTurnH: () => this.humanEnd(), canStop: false, askEnd: () => this.setState({ ui: { type: 'end' } }),
-      handW: S.isShort ? 68 : (mob ? 78 : 110), oppW: mob || S.isShort ? 38 : 46, deckW: S.isShort ? 58 : (mob ? 74 : 92), pileW: S.isShort ? 60 : (mob ? 74 : 96),
-      handOverlap: mob ? '0px' : '-24px', handPad: mob ? '16px' : '40px', handGap: mob ? '8px' : '0px', handJustify: 'flex-start',
+      handW: S.isShort ? 68 : (mob ? 78 : 110), oppW: mob ? 30 : (S.isShort ? 38 : 46), deckW: S.isShort ? 58 : (mob ? 70 : 92), pileW: S.isShort ? 60 : (mob ? 70 : 96),
+      handOverlap: mob ? '0px' : '-24px', handPad: mob ? '12px' : '40px', handGap: mob ? '8px' : '0px', handJustify: 'flex-start',
+      handRowPad: mob ? '12px 12px 10px' : '18px 16px 14px',
       bannerOrder: mob ? '-1' : '0', bannerW: mob ? '100%' : 'auto',
+      oppDir: mob ? 'column' : 'row', oppGap: mob ? '6px' : '10px', oppMin: mob ? '0' : '200px', oppPad: mob ? '7px 10px' : '10px 12px', oppRowMt: mob ? '5px' : '8px',
+      showOppLast: !mob, showDir: !mob, centerGap: mob ? '12px' : 'clamp(14px,4vw,40px)', centerOv: mob ? 'visible' : 'auto',
+      myPlayedJust: mob ? 'flex-start' : 'center',
       closeUi: () => this.setState({ ui: null }),
       closeInspect: () => this.setState({ inspect: null })
     };

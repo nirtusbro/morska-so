@@ -536,7 +536,7 @@ mqM.addEventListener('change',()=>render());
 mqS.addEventListener('change',()=>render());
 function sizes(){
  const mob=mqM.matches,sh=mqS.matches;
- return {handW:sh?68:(mob?78:110),oppW:(mob||sh)?38:46,deckW:sh?58:(mob?74:92),pileW:sh?60:(mob?74:96),mob};
+ return {handW:sh?68:(mob?78:110),oppW:mob?30:(sh?38:46),deckW:sh?58:(mob?70:92),pileW:sh?60:(mob?70:96),mob};
 }
 function inviteLink(){return location.href.split('#')[0]+'#'+APP.roomCode}
 
@@ -625,8 +625,8 @@ function tableHTML(){
  /* opponent strip */
  const oppTurn=g.turn===(1-m)&&!g.over;
  const oppPlayed=opp.played.map(c=>cardHTML(c,S.oppW)).join('');
- const oppHTML=`<div style="display:flex;gap:10px;padding:6px 14px;flex:none">
-  <div style="flex:1;min-width:200px;background:rgba(247,241,227,.06);border-radius:14px;padding:10px 12px;box-shadow:${oppTurn?'0 0 0 2px #f2c94c':'0 0 0 1px rgba(247,241,227,.12)'}">
+ const oppHTML=`<div style="display:flex;gap:${S.mob?'6px':'10px'};padding:6px 14px;flex:none">
+  <div style="flex:1;min-width:${S.mob?'0':'200px'};background:rgba(247,241,227,.06);border-radius:14px;padding:${S.mob?'7px 10px':'10px 12px'};box-shadow:${oppTurn?'0 0 0 2px #f2c94c':'0 0 0 1px rgba(247,241,227,.12)'}">
    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
     <div style="width:32px;height:32px;border-radius:50%;background:#7fb6d9;color:#22335a;display:flex;align-items:center;justify-content:center;font-weight:800">${esc(opp.name[0]||'?')}</div>
     <div style="font-weight:800">${esc(opp.name)}</div>
@@ -635,11 +635,11 @@ function tableHTML(){
     ${opp.prot?'<div style="font-size:11px;font-weight:800;border:1px solid #5aa88a;color:#5aa88a;border-radius:999px;padding:2px 9px">SAFE</div>':''}
     <div style="margin-left:auto;font-weight:800;color:#f2c94c">${opp.total} pts</div>
    </div>
-   <div style="display:flex;align-items:center;gap:8px;margin-top:8px;min-height:48px;flex-wrap:wrap">
+   <div style="display:flex;align-items:center;gap:8px;margin-top:${S.mob?'5px':'8px'};min-height:0">
     ${cardHTML(null,S.oppW,{back:true})}<div style="font-weight:800;font-size:14px">×${opp.hand.length}</div>
-    ${opp.played.length?`<div style="display:flex;gap:4px;margin-left:8px;overflow:hidden">${oppPlayed}</div>`:''}
+    ${opp.played.length?`<div style="display:flex;gap:4px;margin-left:8px;overflow-x:auto">${oppPlayed}</div>`:''}
    </div>
-   <div style="font-size:12px;color:rgba(247,241,227,.6);margin-top:6px;font-style:italic">${esc(opp.last||'—')}</div>
+   ${S.mob?'':`<div style="font-size:12px;color:rgba(247,241,227,.6);margin-top:6px;font-style:italic">${esc(opp.last||'—')}</div>`}
   </div></div>`;
  /* center */
  const deckBtn=g.deck.length>0
@@ -667,8 +667,8 @@ function tableHTML(){
   ${canAct?`<button data-a="endTurn" class="btn ghost" style="padding:11px 20px;font-size:15px;font-weight:800">${g.lc?'Reveal & finish':'End turn'}</button>`:''}
  </div>`;
  /* my played + hand */
- const myPlayed=me.played.length?`<div style="flex:none;display:flex;gap:6px;justify-content:center;padding:0 14px 4px;align-items:center;flex-wrap:wrap">
-  <div style="font-size:12px;font-weight:800;color:rgba(247,241,227,.55)">Your played pairs:</div>${me.played.map(c=>cardHTML(c,S.oppW)).join('')}</div>`:'';
+ const myPlayed=me.played.length?`<div style="flex:none;display:flex;gap:6px;justify-content:${S.mob?'flex-start':'center'};padding:0 14px 4px;align-items:center;overflow-x:auto">
+  <div style="font-size:12px;font-weight:800;color:rgba(247,241,227,.55);flex:none">Your played pairs:</div>${me.played.map(c=>cardHTML(c,S.oppW)).join('')}</div>`:'';
  const mHand={};me.hand.forEach(x=>mHand[x.t]=(mHand[x.t]||0)+1);
  const pairable=c=>['crab','boat','fish'].includes(c.t)?mHand[c.t]>=2:(c.t==='swimmer'?(mHand.shark||0)>=1:(c.t==='shark'?(mHand.swimmer||0)>=1:false));
  const overlap=S.mob?'0px':'-24px';
@@ -679,7 +679,7 @@ function tableHTML(){
    ${sel?`<span data-a="inspect" data-g='{"i":${i}}' role="button" aria-label="Inspect card" style="position:absolute;top:-16px;right:-4px;width:26px;height:26px;border-radius:50%;background:#f2c94c;color:#22335a;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.4)">i</span>`:''}
   </button>`;
  }).join('');
- const handRow=`<div style="flex:none;display:flex;overflow-x:auto;gap:${S.mob?'8px':'0'};padding:18px 16px 14px;padding-left:${S.mob?'16px':'40px'};justify-content:${me.hand.length*(S.handW-(S.mob?-8:24))<(window.innerWidth-60)?'center':'flex-start'}">
+ const handRow=`<div style="flex:none;display:flex;overflow-x:auto;gap:${S.mob?'8px':'0'};padding:${S.mob?'12px 12px 10px':'18px 16px 14px'};padding-left:${S.mob?'12px':'40px'};justify-content:${me.hand.length*(S.handW-(S.mob?-8:24))<(window.innerWidth-60)?'center':'flex-start'}">
   ${handCards||'<div style="font-size:14px;color:rgba(247,241,227,.5);padding:20px">Your hand is empty — take a card to begin.</div>'}</div>`;
  const logPanel=APP.logOpen?`<div style="position:fixed;right:10px;top:56px;bottom:10px;width:min(300px,80vw);background:rgba(22,34,58,.97);border:1px solid rgba(247,241,227,.2);border-radius:14px;padding:14px;overflow:auto;z-index:60">
   <div class="brico" style="font-weight:800;margin-bottom:8px">Turn history</div>
@@ -697,14 +697,16 @@ function tableHTML(){
   </div>
   ${!APP.connected?`<div style="background:#e8734a;color:#2a130a;text-align:center;font-weight:800;font-size:14px;padding:7px 12px">Connection lost — waiting for ${esc(opp.name)} to reconnect. The room stays open; they can rejoin with code FT-${esc(APP.roomCode)} or "Rejoin last room".</div>`:''}
   ${g.lc?`<div style="background:#8a5a8f;color:#fff;text-align:center;font-weight:800;font-size:14px;padding:7px 12px">LAST CHANCE — called by ${esc(g.players[g.lc.caller].name)}. Revealed hands are safe from stealing.</div>`:''}
+  <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column">
   ${oppHTML}
-  <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);padding:8px 14px;flex-wrap:wrap;min-height:0;overflow:auto">
+  <div style="flex:1 0 auto;display:flex;align-items:center;align-content:center;justify-content:center;gap:${S.mob?'12px':'clamp(14px,4vw,40px)'};padding:8px 14px;flex-wrap:wrap;min-height:0;overflow:${S.mob?'visible':'auto'}">
    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">${deckBtn}<div style="font-size:13px;font-weight:800;color:rgba(247,241,227,.75)">Deck · ${g.deck.length}</div></div>
    <div style="text-align:center;order:${S.mob?'-1':'0'};width:${S.mob?'100%':'auto'}">
     <div class="brico" style="font-weight:800;font-size:clamp(18px,3vw,26px);color:${your?'#f2c94c':'#f7f1e3'}">${your?'Your turn':esc(g.players[g.turn].name)+'’s turn'}</div>
     <div style="font-size:14px;color:rgba(247,241,227,.75);max-width:300px;margin:4px auto 0">${phaseMsgTxt(g,m)}</div>
    </div>
    <div style="display:flex;gap:16px">${pilesHTML}</div>
+  </div>
   </div>
   ${actions}${myPlayed}${handRow}${logPanel}${overlaysHTML()}
  </div>`;
