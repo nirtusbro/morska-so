@@ -76,7 +76,7 @@ const MUL={lighthouse:['boat',1,'The Lighthouse'],shoal:['fish',1,'Shoal of Fish
 const KIND_L={pair:'Action pair',collect:'Collection',mult:'Multiplier',mermaid:'Mermaid'};
 const TARGET=40; /* 2 players */
 const RT=[
- {l:'Setup',body:['Folded Tides is played with a 58-card deck. This version is head-to-head for 2 players over the internet.','At the start of each round the deck is shuffled, placed face-down in the middle, and two cards are flipped to start two separate face-up discard piles.','Both players begin each round with an empty hand. The first player alternates every round.','First to 40 total points wins the match.']},
+ {l:'Setup',body:['Folded Tides is played with a 58-card deck. This version is head-to-head for 2 players over the internet.','At the start of each round the deck is shuffled, placed face-down in the middle, and two cards are flipped to start two separate face-up discard piles.','Both players begin each round with an empty hand. The player who did not end the previous round leads the next one.','First to 40 total points wins the match.']},
  {l:'Your turn',body:['Begin your turn by taking exactly one card, in one of two ways:','Draw the top two deck cards, keep one, and place the other face-up on either discard pile. If a pile is empty, your discard must go there.','Or take the visible top card of either discard pile.','After taking a card, you may play any number of valid pairs, then end your turn.']},
  {l:'Pairs & actions',body:['Two Crabs: look through one discard pile and take any card from it.','Two Boats: take another full turn immediately after this one.','Two Fish: draw the top card of the deck into your hand.','A Swimmer and a Shark together: steal one random card from your opponent’s hand.','Every pair is also worth 1 point at scoring — whether played face-up or still in your hand.']},
  {l:'Scoring',body:['Shells score 0 / 2 / 4 / 6 / 8 / 10 points for 1–6 cards. Octopuses: 0 / 3 / 6 / 9 / 12. Penguins: 1 / 3 / 5. Sailors: 0 alone, 5 as a pair.','The Lighthouse scores 1 point per Boat, the Shoal of Fish 1 per Fish, the Penguin Colony 2 per Penguin, and the Captain 3 per Sailor.','Each Mermaid scores 1 point per card of one of your most common colors — largest group first, and no color counts twice. Mermaids themselves are pearl-white cards.','Your color bonus is the size of your single largest color group. It only comes into play during Last Chance.']},
@@ -203,7 +203,7 @@ function newRound(){
  const g=APP.g;g.round++;
  g.deck=buildDeck(APP.rng);g.piles=[[g.deck.pop()],[g.deck.pop()]];
  g.players.forEach(p=>{p.hand=[];p.played=[];p.revealed=false;p.prot=false;p.last=''});
- g.lc=null;g.awaitA=null;g.score=null;g.turn=(g.round-1)%2;g.phase='choose';
+ g.lc=null;g.awaitA=null;g.score=null;g.turn=(g.nextStart!=null)?g.nextStart:(g.round-1)%2;g.phase='choose';
  glog('— Round '+g.round+' begins —');
  APP.sel=[];APP.ui=null;
  render();
@@ -244,6 +244,9 @@ function doLC(ci){
 }
 function roundEnd(mode,ci){
  const g=APP.g;g.players.forEach(p=>p.revealed=true);g.awaitA=null;
+ /* whoever ended the round (Stop/LC caller, or the turn that emptied the deck) does NOT start the next one */
+ const ender=mode==='stop'?ci:(mode==='lc'?g.lc.caller:g.turn);
+ g.nextStart=1-ender;
  const br=g.players.map(p=>score(allCards(p)));
  let note='';
  const res=g.players.map((p,i)=>({name:p.name,i,items:br[i].items,cs:br[i].cardScore,bonus:br[i].bonus,bonusOn:false,pts:0}));
