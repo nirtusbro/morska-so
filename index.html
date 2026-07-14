@@ -132,7 +132,7 @@ const APP={
  name:localStorage.getItem('ft-name')||'',
  joinErr:'', lobbyStatus:'',
  role:null, myIdx:0, roomCode:'', copied:false, oppName:'', connected:false,
- g:null, rng:null, names:null,
+ g:null, rng:null, names:null, reconn:false, acts:0, rngSeed:0, rngN:0,
  sel:[], ui:null, inspect:null, logOpen:false, sound:false, showRules:false, ruleTab:0
 };
 let peer=null, conn=null;
@@ -191,8 +191,12 @@ function pairInfo(cards){
 }
 
 /* ===================== game engine (runs identically on both peers) ===================== */
+/* rng is seed+counter so a rejoining player can be fast-forwarded to the exact same stream */
+function makeRng(seed){APP.rngSeed=seed;APP.rngN=0;const f=mulberry32(seed);APP.rng=()=>{APP.rngN++;return f()}}
+function restoreRng(seed,n){makeRng(seed);for(let i=0;i<n;i++)APP.rng()}
 function startGame(seed,names){
- APP.rng=mulberry32(seed);APP.names=names;
+ makeRng(seed);APP.names=names;APP.acts=0;
+ try{localStorage.setItem('ft-room',APP.roomCode);localStorage.setItem('ft-role',APP.role)}catch(e){}
  APP.g={players:names.map(n=>({name:n,hand:[],played:[],total:0,revealed:false,prot:false,last:''})),
   deck:[],piles:[[],[]],turn:0,round:0,phase:'choose',lc:null,awaitA:null,
   log:[],target:TARGET,over:false,history:[],score:null,victory:null};
@@ -371,6 +375,7 @@ function apply(a,from){
   break}
  case 'next':{
   if(!g.score)return;
+  APP.acts++;
   if(g.score.over)setVictory(g.score.winner,false);
   else newRound();
   return}
@@ -380,6 +385,7 @@ function apply(a,from){
   return}
  default:return;
  }
+ APP.acts++;
  render();
 }
 function sendAct(a){
@@ -398,7 +404,9 @@ function saveName(){
  if(el){APP.name=el.value.trim().slice(0,16)||'Player';localStorage.setItem('ft-name',APP.name)}
  if(!APP.name)APP.name='Player';
 }
+function clearResume(){try{localStorage.removeItem('ft-room');localStorage.removeItem('ft-role')}catch(e){}}
 function teardown(msg){
+ APP.reconn=false;stopReconnect();
  try{if(conn)conn.close()}catch(e){}
  try{if(peer)peer.destroy()}catch(e){}
  conn=null;peer=null;
@@ -407,17 +415,69 @@ function teardown(msg){
  if(msg)toast(msg);
  render();
 }
+function sendHello(){if(conn&&conn.open)conn.send({t:'hello',name:APP.name,hasGame:!!APP.g,acts:APP.acts||0})}
+function sendState(){if(conn&&conn.open&&APP.g)conn.send({t:'sync',g:APP.g,names:APP.names,seed:APP.rngSeed,rngN:APP.rngN,acts:APP.acts})}
 function wire(c){
  c.on('data',m=>onMsg(m));
- c.on('close',()=>{if(conn===c)teardown('Connection lost — your friend left or dropped.')});
- c.on('error',()=>{if(conn===c)teardown('Connection error.')});
+ c.on('close',()=>handleDrop(c));
+ c.on('error',()=>handleDrop(c));
+}
+function handleDrop(c){
+ if(conn!==c)return;
+ conn=null;APP.connected=false;
+ if(APP.g){
+  /* keep the game alive: host stays reachable, guest retries; either side can also
+     reload the page and use "Rejoin last room" — whoever has newer state resyncs the other */
+  APP.reconn=true;render();
+  if(APP.role==='guest')guestReconnect();
+  return;
+ }
+ if(APP.screen==='lobby'&&APP.role==='host'){APP.oppName='';APP.lobbyStatus='Your friend disconnected — waiting for them to rejoin…';render();return}
+ teardown('Connection lost.');
+}
+let reconnTimer=null;
+function stopReconnect(){if(reconnTimer){clearInterval(reconnTimer);reconnTimer=null}}
+function guestReconnect(){
+ if(reconnTimer)return;
+ const attempt=()=>{
+  if(!APP.reconn||APP.role!=='guest'||(conn&&conn.open)){stopReconnect();return}
+  if(!peer||peer.destroyed){
+   peer=new Peer();
+   peer.on('open',()=>connectToHost());
+   peer.on('error',()=>{});
+   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+   return;
+  }
+  if(peer.disconnected){try{peer.reconnect()}catch(e){}return}
+  connectToHost();
+ };
+ attempt();reconnTimer=setInterval(attempt,3500);
+}
+function connectToHost(){
+ if(conn&&conn.open)return;
+ try{
+  const c=peer.connect(PREFIX+APP.roomCode,{reliable:true});
+  conn=c;wire(c);
+  c.on('open',()=>{APP.lobbyStatus='Connected — introducing yourself…';sendHello();render()});
+ }catch(e){}
 }
 function onMsg(m){
  if(!m||typeof m!=='object')return;
  if(m.t==='hello'){
-  APP.oppName=String(m.name||'Friend').slice(0,16);APP.connected=true;
-  if(APP.role==='guest')APP.lobbyStatus='Connected! Waiting for '+APP.oppName+' to start…';
+  APP.oppName=String(m.name||'Friend').slice(0,16);
+  const was=APP.reconn;APP.connected=true;APP.reconn=false;stopReconnect();
+  if(APP.g&&(!m.hasGame||(m.acts||0)<APP.acts))sendState();
+  if(APP.role==='guest'&&!APP.g)APP.lobbyStatus='Connected! Waiting for '+APP.oppName+' to start…';
+  if(was)toast('Reconnected!');
   render();return;
+ }
+ if(m.t==='sync'){
+  if(!APP.g||m.acts>=(APP.acts||0)){
+   APP.names=m.names;APP.acts=m.acts;restoreRng(m.seed,m.rngN);
+   APP.g=m.g;APP.screen='table';APP.sel=[];APP.ui=null;APP.reconn=false;stopReconnect();APP.connected=true;
+   toast('Game restored — welcome back!');render();
+  }
+  return;
  }
  if(m.t==='reqRematch'){
   if(APP.role==='host'&&APP.g&&APP.g.victory){const seed=(Math.random()*4294967296)>>>0;sendAct({t:'rematch',seed})}
@@ -425,35 +485,41 @@ function onMsg(m){
  }
  if(m.t==='act'){apply(m.a,1-APP.myIdx);return}
 }
-function hostRoom(){
+function hostRoom(reuse){
  saveName();
- APP.role='host';APP.myIdx=0;APP.roomCode=makeCode();APP.copied=false;
+ APP.role='host';APP.myIdx=0;APP.roomCode=reuse||makeCode();APP.copied=false;
  APP.screen='lobby';APP.lobbyStatus='Opening room…';render();
  peer=new Peer(PREFIX+APP.roomCode);
- peer.on('open',()=>{APP.lobbyStatus='Share the code — waiting for your friend…';render()});
+ peer.on('open',()=>{APP.lobbyStatus=reuse?'Room reopened — waiting for your friend to rejoin…':'Share the code — waiting for your friend…';render()});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
  peer.on('connection',c=>{
-  if(conn){c.close();return}
+  /* always adopt the newest connection — a dropped one can linger with open:true */
+  const old=conn;
   conn=c;wire(c);
-  c.on('open',()=>c.send({t:'hello',name:APP.name}));
+  if(old&&old!==c){try{old.close()}catch(e){}}
+  c.on('open',()=>sendHello());
  });
  peer.on('error',e=>{
-  if(e.type==='unavailable-id'){APP.roomCode=makeCode();try{peer.destroy()}catch(x){};setTimeout(hostRoom,50);return}
+  if(e.type==='unavailable-id'){
+   try{peer.destroy()}catch(x){}
+   if(reuse){APP.lobbyStatus='The room ID is still held by your old session — retrying in a few seconds…';render();setTimeout(()=>{if(APP.role==='host')hostRoom(reuse)},4000)}
+   else{APP.roomCode=makeCode();setTimeout(()=>hostRoom(),50)}
+   return;
+  }
   APP.lobbyStatus='Network error ('+e.type+'). Check your connection and try again.';render();
  });
 }
 function joinRoom(code){
  saveName();
- code=code.trim().toUpperCase().replace(/^FT-/,'');
+ code=String(code||'').trim().toUpperCase().replace(/^FT-/,'');
  if(!code){APP.joinErr='Enter the room code your friend shared.';render();return}
  APP.role='guest';APP.myIdx=1;APP.roomCode=code;APP.joinErr='';
  APP.screen='lobby';APP.lobbyStatus='Connecting to room '+code+'…';render();
  peer=new Peer();
- peer.on('open',()=>{
-  const c=peer.connect(PREFIX+code,{reliable:true});
-  conn=c;wire(c);
-  c.on('open',()=>{APP.lobbyStatus='Connected — introducing yourself…';c.send({t:'hello',name:APP.name});render()});
- });
+ peer.on('open',()=>connectToHost());
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
  peer.on('error',e=>{
+  if(APP.reconn)return;
   if(e.type==='peer-unavailable'){teardown();APP.joinErr='No room found with code “'+code+'”. Ask your friend for the current code.';render();return}
   teardown();APP.joinErr='Network error ('+e.type+'). Try again.';render();
  });
@@ -497,6 +563,7 @@ function landingHTML(){
    <button data-a="join" class="btn ghost" style="padding:12px 20px">Join</button>
   </div>
   ${APP.joinErr?`<div style="font-size:14px;color:#f0a48b;text-align:center">${esc(APP.joinErr)}</div>`:''}
+  ${localStorage.getItem('ft-room')?`<button data-a="resume" class="btn ghost" style="font-size:14px;padding:11px 16px">Rejoin last room (FT-${esc(localStorage.getItem('ft-room'))})</button>`:''}
   <div style="display:flex;gap:10px;justify-content:center;margin-top:6px">
    <button data-a="rules" style="font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;border:none;background:transparent;color:#f2c94c;text-decoration:underline">How to play</button>
   </div>
@@ -628,6 +695,7 @@ function tableHTML(){
     <button data-a="exit" class="sm">Exit</button>
    </div>
   </div>
+  ${!APP.connected?`<div style="background:#e8734a;color:#2a130a;text-align:center;font-weight:800;font-size:14px;padding:7px 12px">Connection lost — waiting for ${esc(opp.name)} to reconnect. The room stays open; they can rejoin with code FT-${esc(APP.roomCode)} or "Rejoin last room".</div>`:''}
   ${g.lc?`<div style="background:#8a5a8f;color:#fff;text-align:center;font-weight:800;font-size:14px;padding:7px 12px">LAST CHANCE — called by ${esc(g.players[g.lc.caller].name)}. Revealed hands are safe from stealing.</div>`:''}
   ${oppHTML}
   <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);padding:8px 14px;flex-wrap:wrap;min-height:0;overflow:auto">
@@ -771,7 +839,8 @@ function openInspect(c){
 const UI={
  create:()=>hostRoom(),
  join:()=>{const el=document.getElementById('joinIn');joinRoom(el?el.value:'')},
- leave:()=>teardown(),
+ leave:()=>{clearResume();teardown()},
+ resume:()=>{const code=localStorage.getItem('ft-room'),role=localStorage.getItem('ft-role');if(!code)return;if(role==='host')hostRoom(code);else joinRoom(code)},
  copy:()=>{
   const txt='Play Folded Tides with me! Room code: FT-'+APP.roomCode+' — '+inviteLink();
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{},()=>{});
@@ -783,7 +852,7 @@ const UI={
  ruleTab:a=>{APP.ruleTab=a.i;render()},
  log:()=>{APP.logOpen=!APP.logOpen;render()},
  sound:()=>{APP.sound=!APP.sound;render()},
- exit:()=>teardown('You left the game.'),
+ exit:()=>{clearResume();teardown('You left the game.')},
  draw:()=>{if(APP.g&&APP.g.turn===APP.myIdx&&APP.g.phase==='choose'&&!APP.g.awaitA)sendAct({t:'draw'})},
  take:a=>{if(APP.g&&APP.g.turn===APP.myIdx&&APP.g.phase==='choose'&&!APP.g.awaitA)sendAct({t:'take',pile:a.p})},
  card:a=>tapCard(a.i),
