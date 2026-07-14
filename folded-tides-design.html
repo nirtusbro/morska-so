@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Nunito+Sans:opsz,wght@6..12,400..900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16223a;font-family:'Nunito Sans',sans-serif;color:#f7f1e3}
+a{color:#f2c94c}a:hover{color:#ffe08a}
+input{font:inherit}
+button{-webkit-tap-highlight-color:transparent;font:inherit}
+@keyframes ftPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}50%{box-shadow:0 0 0 5px rgba(242,201,76,.55)}}
+@keyframes ftFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes ftIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+::-webkit-scrollbar{height:8px;width:8px}
+::-webkit-scrollbar-thumb{background:rgba(247,241,227,.25);border-radius:4px}
+</style>
+</helmet>
+<div style="min-height:100dvh;background:radial-gradient(1100px 500px at 75% -10%,#22335a,transparent),radial-gradient(900px 500px at -10% 110%,#1b2c4e,transparent),#16223a">
+
+<sc-if value="{{landing}}" hint-placeholder-val="{{true}}">
+<div data-screen-label="Landing" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:32px 20px;position:relative;overflow:hidden">
+  <div style="position:absolute;left:-10%;width:120%;bottom:-60px;height:140px;background:#1d3055;border-radius:50%"></div>
+  <div style="position:absolute;left:-10%;width:120%;bottom:-100px;height:140px;background:#24395f;border-radius:50%"></div>
+  <div style="position:absolute;right:8%;top:10%;width:90px;height:90px;background:rgba(232,115,74,.25);border-radius:50%"></div>
+  <div style="text-align:center;animation:ftIn .5s ease both">
+    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:14px">
+      <div style="width:14px;height:14px;background:#2f7fae;border-radius:50%"></div>
+      <div style="width:14px;height:14px;background:#e8734a;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+      <div style="width:14px;height:14px;background:#5aa88a"></div>
+      <div style="width:14px;height:14px;background:#8a5a8f;transform:rotate(45deg) scale(.9)"></div>
+    </div>
+    <h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(44px,9vw,84px);letter-spacing:.01em;color:#f7f1e3;text-shadow:3px 3px 0 #e8734a,6px 6px 0 rgba(47,127,174,.55)">Folded Tides</h1>
+    <p style="margin:14px 0 0;font-size:18px;color:rgba(247,241,227,.8)">A cut-paper card game of tides, pairs and perfectly timed nerve.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px;width:min(340px,90vw);animation:ftIn .5s .1s ease both">
+    <button onClick="{{startDemo}}" style="font-weight:800;font-size:17px;padding:14px 20px;border-radius:999px;border:none;background:#f2c94c;color:#22335a;cursor:pointer" style-hover="filter:brightness(1.07)" style-focus="outline:3px solid #f2c94c;outline-offset:3px">Start a demo game</button>
+    <button onClick="{{goCreate}}" style="font-weight:700;font-size:16px;padding:13px 20px;border-radius:999px;border:1px solid rgba(247,241,227,.35);background:rgba(247,241,227,.08);color:#f7f1e3;cursor:pointer" style-hover="background:rgba(247,241,227,.16)" style-focus="outline:3px solid #f2c94c;outline-offset:3px">Create a private room</button>
+    <div style="display:flex;gap:8px">
+      <input value="{{joinCode}}" onChange="{{setJoin}}" placeholder="Room code (try DEMO)" aria-label="Room code" style="flex:1;min-width:0;padding:12px 16px;border-radius:999px;border:1px solid rgba(247,241,227,.35);background:rgba(247,241,227,.06);color:#f7f1e3" style-focus="outline:3px solid #f2c94c;outline-offset:2px">
+      <button onClick="{{doJoin}}" style="font-weight:700;padding:12px 20px;border-radius:999px;border:1px solid rgba(247,241,227,.35);background:rgba(247,241,227,.08);color:#f7f1e3;cursor:pointer" style-hover="background:rgba(247,241,227,.16)" style-focus="outline:3px solid #f2c94c;outline-offset:3px">Join</button>
+    </div>
+    <sc-if value="{{joinErrOn}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;color:#f0a48b;text-align:center">{{joinErr}}</div></sc-if>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:6px">
+      <button onClick="{{goRules}}" style="font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;border:none;background:transparent;color:#f2c94c;cursor:pointer;text-decoration:underline" style-focus="outline:3px solid #f2c94c">How to play</button>
+      <button onClick="{{goGallery}}" style="font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;border:none;background:transparent;color:#f2c94c;cursor:pointer;text-decoration:underline" style-focus="outline:3px solid #f2c94c">Card gallery</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{create}}" hint-placeholder-val="{{false}}">
+<div data-screen-label="Create room" style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px">
+  <div style="width:min(460px,94vw);background:rgba(247,241,227,.06);border:1px solid rgba(247,241,227,.14);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:18px;animation:ftIn .4s ease both">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:26px">Create a private room</h2>
+      <button onClick="{{goLanding}}" aria-label="Back" style="border:none;background:rgba(247,241,227,.1);color:#f7f1e3;border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700" style-focus="outline:3px solid #f2c94c">Back</button>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px">Display name
+      <input value="{{formName}}" onChange="{{setFormName}}" style="padding:11px 14px;border-radius:12px;border:1px solid rgba(247,241,227,.3);background:rgba(247,241,227,.06);color:#f7f1e3" style-focus="outline:3px solid #f2c94c">
+    </label>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-weight:700;font-size:14px">Players</div>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{playerOpts}}" as="po" hint-placeholder-count="3">
+          <button onClick="{{po.set}}" style="flex:1;padding:11px 8px;border-radius:12px;border:none;font-weight:800;cursor:pointer;background:{{po.bg}};color:{{po.fg}}" style-focus="outline:3px solid #f2c94c">{{po.l}}</button>
+        </sc-for>
+      </div>
+      <div style="font-size:13px;color:rgba(247,241,227,.7)">{{targetLabel}}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-weight:700;font-size:14px">Turn timer</div>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{timerOpts}}" as="to" hint-placeholder-count="3">
+          <button onClick="{{to.set}}" style="flex:1;padding:11px 8px;border-radius:12px;border:none;font-weight:800;cursor:pointer;background:{{to.bg}};color:{{to.fg}}" style-focus="outline:3px solid #f2c94c">{{to.l}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px">Room password (optional)
+      <input value="{{formPass}}" onChange="{{setFormPass}}" placeholder="Leave empty for none" style="padding:11px 14px;border-radius:12px;border:1px solid rgba(247,241,227,.3);background:rgba(247,241,227,.06);color:#f7f1e3" style-focus="outline:3px solid #f2c94c">
+    </label>
+    <button onClick="{{toggleReduced}}" style="align-self:flex-start;padding:9px 16px;border-radius:999px;border:1px solid rgba(247,241,227,.3);background:rgba(247,241,227,.08);color:#f7f1e3;font-weight:700;cursor:pointer" style-focus="outline:3px solid #f2c94c">{{reducedLabel}}</button>
+    <button onClick="{{createRoom}}" style="padding:14px;border-radius:999px;border:none;background:#f2c94c;color:#22335a;font-weight:800;font-size:17px;cursor:pointer" style-hover="filter:brightness(1.07)" style-focus="outline:3px solid #f2c94c;outline-offset:3px">Create room</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{lobby}}" hint-placeholder-val="{{false}}">
+<div data-screen-label="Lobby" style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px">
+  <div style="width:min(520px,94vw);background:rgba(247,241,227,.06);border:1px solid rgba(247,241,227,.14);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:18px;animation:ftIn .4s ease both">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:26px">Private lobby</h2>
+      <button onClick="{{goLanding}}" style="border:none;background:rgba(247,241,227,.1);color:#f7f1e3;border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700" style-focus="outline:3px solid #f2c94c">Leave</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;background:rgba(247,241,227,.06);border-radius:14px;padding:14px 16px;flex-wrap:wrap">
+      <div>
+        <div style="font-size:12px;color:rgba(247,241,227,.6);font-weight:700;letter-spacing:.08em">ROOM CODE</div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:800;letter-spacing:.06em">{{roomCode}}</div>
+        <div style="font-size:13px;color:rgba(247,241,227,.6)">{{inviteLink}}</div>
+      </div>
+      <button onClick="{{copyInvite}}" style="margin-left:auto;padding:11px 18px;border-radius:999px;border:none;background:#f2c94c;color:#22335a;font-weight:800;cursor:pointer" style-focus="outline:3px solid #f2c94c">{{copyLabel}}</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <sc-for list="{{slots}}" as="s" hint-placeholder-count="4">
+        <div style="display:flex;align-items:center;gap:12px;background:rgba(247,241,227,.05);border:1px dashed rgba(247,241,227,.2);border-radius:14px;padding:11px 14px">
+          <div style="width:40px;height:40px;border-radius:50%;background:#2f7fae;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">{{s.init}}</div>
+          <div style="flex:1">
+            <div style="font-weight:800">{{s.name}}</div>
+            <div style="font-size:13px;color:rgba(247,241,227,.65)">{{s.sub}}</div>
+          </div>
+          <sc-if value="{{s.ready}}" hint-placeholder-val="{{false}}"><div style="font-size:12px;font-weight:800;color:#5aa88a;border:1px solid #5aa88a;border-radius:999px;padding:4px 12px">READY</div></sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <button onClick="{{startGame}}" disabled="{{startDisabled}}" style="padding:14px;border-radius:999px;border:none;background:#f2c94c;color:#22335a;font-weight:800;font-size:17px;cursor:pointer;opacity:{{startOpacity}}" style-hover="filter:brightness(1.07)" style-focus="outline:3px solid #f2c94c;outline-offset:3px">{{startLabel}}</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{table}}" hint-placeholder-val="{{false}}">
+<div data-screen-label="Game table" style="height:100dvh;display:flex;flex-direction:column;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap">
+    <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:18px">Folded Tides</div>
+    <div style="font-size:13px;color:rgba(247,241,227,.65)">{{roundInfo}}</div>
+    <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+      <button onClick="{{goRules}}" style="font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid rgba(247,241,227,.25);background:rgba(247,241,227,.07);color:#f7f1e3;cursor:pointer" style-focus="outline:3px solid #f2c94c">Rules</button>
+      <button onClick="{{toggleLog}}" style="font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid rgba(247,241,227,.25);background:rgba(247,241,227,.07);color:#f7f1e3;cursor:pointer" style-focus="outline:3px solid #f2c94c">{{logLabel}}</button>
+      <button onClick="{{toggleSound}}" style="font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid rgba(247,241,227,.25);background:rgba(247,241,227,.07);color:#f7f1e3;cursor:pointer" style-focus="outline:3px solid #f2c94c">{{soundLabel}}</button>
+      <button onClick="{{exitGame}}" style="font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid rgba(247,241,227,.25);background:rgba(247,241,227,.07);color:#f7f1e3;cursor:pointer" style-focus="outline:3px solid #f2c94c">Exit</button>
+    </div>
+  </div>
+  <sc-if value="{{lcOn}}" hint-placeholder-val="{{false}}">
+    <div style="background:#8a5a8f;color:#fff;text-align:center;font-weight:800;font-size:14px;padding:7px 12px">{{lcText}}</div>
+  </sc-if>
+  <div style="display:flex;gap:10px;padding:6px 14px;overflow-x:auto;flex:none">
+    <sc-for list="{{opps}}" as="o" hint-placeholder-count="3">
+      <div style="flex:1;min-width:200px;background:rgba(247,241,227,.06);border-radius:14px;padding:10px 12px;box-shadow:{{o.ring}}">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:32px;height:32px;border-radius:50%;background:{{o.av}};color:#22335a;display:flex;align-items:center;justify-content:center;font-weight:800">{{o.init}}</div>
+          <div style="font-weight:800">{{o.name}}</div>
+          <div style="width:8px;height:8px;border-radius:50%;background:#5aa88a" title="connected"></div>
+          <sc-if value="{{o.turn}}" hint-placeholder-val="{{false}}"><div style="font-size:11px;font-weight:800;background:#f2c94c;color:#22335a;border-radius:999px;padding:2px 9px">TURN</div></sc-if>
+          <sc-if value="{{o.prot}}" hint-placeholder-val="{{false}}"><div style="font-size:11px;font-weight:800;border:1px solid #5aa88a;color:#5aa88a;border-radius:999px;padding:2px 9px">SAFE</div></sc-if>
+          <div style="margin-left:auto;font-weight:800;color:#f2c94c">{{o.total}}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;min-height:48px">
+          <dc-import name="Card" back="{{true}}" w="{{oppW}}" hint-size="34px,48px"></dc-import>
+          <div style="font-weight:800;font-size:14px">{{o.handN}}</div>
+          <sc-if value="{{o.playedOn}}" hint-placeholder-val="{{false}}">
+            <div style="display:flex;gap:4px;margin-left:8px;overflow:hidden">
+              <sc-for list="{{o.played}}" as="pc" hint-placeholder-count="0">
+                <dc-import name="Card" card="{{pc.card}}" w="{{oppW}}" hint-size="34px,48px"></dc-import>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <div style="font-size:12px;color:rgba(247,241,227,.6);margin-top:6px;font-style:italic">{{o.last}}</div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);padding:8px 14px;flex-wrap:wrap;min-height:0;overflow:auto">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+      <sc-if value="{{deckHas}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{drawTwo}}" aria-label="Draw two cards from the deck" style="border:none;background:none;padding:0;cursor:pointer;border-radius:10px;animation:{{deckAnim}}" style-focus="outline:3px solid #f2c94c;outline-offset:3px">
+          <dc-import name="Card" back="{{true}}" w="{{deckW}}" hint-size="92px,128px"></dc-import>
+        </button>
+      </sc-if>
+      <sc-if value="{{deckEmptyF}}" hint-placeholder-val="{{false}}">
+        <div style="width:{{deckW}}px;aspect-ratio:63/88;border:2px dashed rgba(247,241,227,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(247,241,227,.5);text-align:center;padding:6px">Deck empty</div>
+      </sc-if>
+      <div style="font-size:13px;font-weight:800;color:rgba(247,241,227,.75)">Deck · {{deckN}}</div>
+    </div>
+    <div style="text-align:center;order:{{bannerOrder}};width:{{bannerW}}">
+      <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(18px,3vw,26px);color:{{turnColor}}">{{turnName}}</div>
+      <div style="font-size:14px;color:rgba(247,241,227,.75);max-width:300px;margin:4px auto 0">{{phaseMsg}}</div>
+      <div style="font-size:12px;color:rgba(247,241,227,.45);margin-top:4px">{{dirText}}</div>
+    </div>
+    <div style="display:flex;gap:16px">
+      <sc-for list="{{piles}}" as="pl" hint-placeholder-count="2">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <sc-if value="{{pl.hasTop}}" hint-placeholder-val="{{true}}">
+            <button onClick="{{pl.take}}" aria-label="Take the top card of this discard pile" style="border:none;background:none;padding:0;cursor:pointer;border-radius:10px;transform:rotate({{pl.rot}}deg)" style-hover="transform:translateY(-4px)" style-focus="outline:3px solid #f2c94c;outline-offset:3px">
+              <dc-import name="Card" card="{{pl.top}}" w="{{pileW}}" glow="{{pl.glowOn}}" hint-size="96px,134px"></dc-import>
+            </button>
+          </sc-if>
+          <sc-if value="{{pl.empty}}" hint-placeholder-val="{{false}}">
+            <div style="width:{{pileW}}px;aspect-ratio:63/88;border:2px dashed rgba(247,241,227,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(247,241,227,.5);text-align:center;padding:6px">Empty — next discard lands here</div>
+          </sc-if>
+          <div style="font-size:13px;font-weight:800;color:rgba(247,241,227,.75)">{{pl.label}} · {{pl.n}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div style="flex:none;padding:6px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center">
+    <div style="font-weight:800;font-size:15px;color:#f2c94c">{{myScoreText}}</div>
+    <sc-if value="{{meProt}}" hint-placeholder-val="{{false}}"><div style="font-size:12px;font-weight:800;border:1px solid #5aa88a;color:#5aa88a;border-radius:999px;padding:3px 10px">HAND REVEALED · SAFE</div></sc-if>
+    <sc-if value="{{selReasonOn}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;color:#f0a48b;font-weight:700">{{selReason}}</div></sc-if>
+    <sc-if value="{{canPair}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{playPair}}" style="padding:11px 20px;border-radius:999px;border:none;background:#5aa88a;color:#10241c;font-weight:800;font-size:15px;cursor:pointer" style-hover="filter:brightness(1.08)" style-focus="outline:3px solid #f2c94c;outline-offset:2px">{{pairLabel}}</button>
+    </sc-if>
+    <sc-if value="{{canStop}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{askEnd}}" style="padding:11px 20px;border-radius:999px;border:none;background:#e8734a;color:#2a130a;font-weight:800;font-size:15px;cursor:pointer" style-hover="filter:brightness(1.08)" style-focus="outline:3px solid #f2c94c;outline-offset:2px">Stop / Last Chance…</button>
+    </sc-if>
+    <sc-if value="{{canEnd}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{endTurnH}}" style="padding:11px 20px;border-radius:999px;border:1px solid rgba(247,241,227,.35);background:rgba(247,241,227,.1);color:#f7f1e3;font-weight:800;font-size:15px;cursor:pointer" style-hover="background:rgba(247,241,227,.18)" style-focus="outline:3px solid #f2c94c;outline-offset:2px">{{endLabel}}</button>
+    </sc-if>
+  </div>
+  <sc-if value="{{myPlayedOn}}" hint-placeholder-val="{{false}}">
+    <div style="flex:none;display:flex;gap:6px;justify-content:center;padding:0 14px 4px;align-items:center">
+      <div style="font-size:12px;font-weight:800;color:rgba(247,241,227,.55)">Your played pairs:</div>
+      <sc-for list="{{myPlayed}}" as="mp" hint-placeholder-count="0">
+        <dc-import name="Card" card="{{mp.card}}" w="{{oppW}}" hint-size="34px,48px"></dc-import>
+      </sc-for>
+    </div>
+  </sc-if>
+  <div style="flex:none;display:flex;overflow-x:auto;gap:{{handGap}};padding:18px 16px 14px;padding-left:{{handPad}};justify-content:{{handJustify}}">
+    <sc-for list="{{hand}}" as="h" hint-placeholder-count="0">
+      <button onClick="{{h.click}}" aria-label="{{h.aria}}" style="position:relative;border:none;background:none;padding:0;cursor:pointer;margin-left:{{handOverlap}};border-radius:10px;flex:none" style-hover="transform:translateY(-8px);z-index:10" style-focus="outline:3px solid #f2c94c;outline-offset:3px;z-index:10">
+        <dc-import name="Card" card="{{h.card}}" w="{{handW}}" sel="{{h.sel}}" glow="{{h.glow}}" hint-size="110px,154px"></dc-import>
+        <sc-if value="{{h.sel}}" hint-placeholder-val="{{false}}">
+          <span onClick="{{h.zoom}}" role="button" aria-label="Inspect card" style="position:absolute;top:-16px;right:-4px;width:26px;height:26px;border-radius:50%;background:#f2c94c;color:#22335a;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.4)">i</span>
+        </sc-if>
+      </button>
+    </sc-for>
+    <sc-if value="{{handEmpty}}" hint-placeholder-val="{{false}}">
+      <div style="font-size:14px;color:rgba(247,241,227,.5);padding:20px">Your hand is empty — take a card to begin.</div>
+    </sc-if>
+  </div>
+  <sc-if value="{{logOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position:fixed;right:10px;top:56px;bottom:10px;width:min(300px,80vw);background:rgba(22,34,58,.97);border:1px solid rgba(247,241,227,.2);border-radius:14px;padding:14px;overflow:auto;z-index:60">
+      <div style="font-weight:800;margin-bottom:8px;font-family:'Bricolage Grotesque',sans-serif">Turn history</div>
+      <sc-for list="{{logs}}" as="ln" hint-placeholder-count="4">
+        <div style="font-size:13px;color:rgba(247,241,227,.8);padding:5px 0;border-bottom:1px solid rgba(247,241,227,.08)">{{ln.t}}</div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{gallery}}" hint-placeholder-val="{{false}}">
+<div data-screen-label="Card gallery" style="min-height:100dvh;padding:20px 16px 40px;max-width:1100px;margin:0 auto">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:30px">Card gallery</h2>
+    <div style="font-size:14px;color:rgba(247,241,227,.6)">58 cards in the deck</div>
+    <button onClick="{{rulesBack}}" style="margin-left:auto;border:none;background:rgba(247,241,227,.1);color:#f7f1e3;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:700" style-focus="outline:3px solid #f2c94c">Back</button>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:16px">
+    <sc-for list="{{galKinds}}" as="k" hint-placeholder-count="5">
+      <button onClick="{{k.set}}" style="font-size:13px;font-weight:800;padding:8px 15px;border-radius:999px;border:none;cursor:pointer;background:{{k.bg}};color:{{k.fg}}" style-focus="outline:3px solid #f2c94c">{{k.l}}</button>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+    <sc-for list="{{galColors}}" as="k" hint-placeholder-count="6">
+      <button onClick="{{k.set}}" style="font-size:13px;font-weight:800;padding:8px 15px;border-radius:999px;border:none;cursor:pointer;background:{{k.bg}};color:{{k.fg}}" style-focus="outline:3px solid #f2c94c">{{k.l}}</button>
+    </sc-for>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px;margin-top:22px">
+    <sc-for list="{{galItems}}" as="gi" hint-placeholder-count="8">
+      <button onClick="{{gi.open}}" style="position:relative;border:1px solid rgba(247,241,227,.12);background:rgba(247,241,227,.05);border-radius:16px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;color:#f7f1e3;text-align:center" style-hover="background:rgba(247,241,227,.1)" style-focus="outline:3px solid #f2c94c">
+        <div style="position:absolute;top:10px;right:10px;font-size:12px;font-weight:800;background:rgba(247,241,227,.15);border-radius:999px;padding:3px 10px">{{gi.count}}</div>
+        <dc-import name="Card" card="{{gi.card}}" w="130" hint-size="130px,182px"></dc-import>
+        <div style="font-weight:800">{{gi.n}}</div>
+        <div style="font-size:12px;color:#f2c94c;font-weight:800">{{gi.kindL}}</div>
+        <div style="font-size:12.5px;color:rgba(247,241,227,.7);line-height:1.4">{{gi.eff}}</div>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{rulesScr}}" hint-placeholder-val="{{false}}">
+<div data-screen-label="Rules" style="min-height:100dvh;padding:20px 16px 40px;max-width:760px;margin:0 auto">
+  <div style="display:flex;align-items:center;gap:12px">
+    <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:30px">How to play</h2>
+    <button onClick="{{rulesBack}}" style="margin-left:auto;border:none;background:rgba(247,241,227,.1);color:#f7f1e3;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:700" style-focus="outline:3px solid #f2c94c">Back</button>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:16px">
+    <sc-for list="{{ruleTabs}}" as="rt" hint-placeholder-count="6">
+      <button onClick="{{rt.set}}" style="font-size:13px;font-weight:800;padding:9px 16px;border-radius:999px;border:none;cursor:pointer;background:{{rt.bg}};color:{{rt.fg}}" style-focus="outline:3px solid #f2c94c">{{rt.l}}</button>
+    </sc-for>
+  </div>
+  <div style="background:rgba(247,241,227,.06);border:1px solid rgba(247,241,227,.14);border-radius:18px;padding:24px;margin-top:16px">
+    <h3 style="margin:0 0 12px;font-family:'Bricolage Grotesque',sans-serif;font-size:22px;color:#f2c94c">{{ruleTitle}}</h3>
+    <sc-for list="{{ruleBody}}" as="rb" hint-placeholder-count="4">
+      <p style="margin:0 0 12px;font-size:15.5px;line-height:1.6;color:rgba(247,241,227,.88)">{{rb.t}}</p>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{uiOn}}" hint-placeholder-val="{{false}}">
+<div style="position:fixed;inset:0;background:rgba(10,16,30,.75);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="width:min(660px,94vw);max-height:88dvh;overflow:auto;background:#f7f1e3;color:#2a2723;border-radius:20px;padding:24px;animation:ftIn .25s ease both" data-screen-label="Overlay">
+    <sc-if value="{{uDraw}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">Keep one card</h3>
+      <p style="margin:0 0 18px;color:#6b6357">The other goes face-up onto a discard pile. Only you can see these.</p>
+      <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap">
+        <button onClick="{{keepA}}" style="border:none;background:none;padding:0;cursor:pointer;border-radius:12px" style-hover="transform:translateY(-6px)" style-focus="outline:3px solid #e8734a;outline-offset:4px">
+          <dc-import name="Card" card="{{uA}}" w="150" hint-size="150px,210px"></dc-import>
+          <div style="font-weight:800;margin-top:8px;color:#2a2723">Keep this</div>
+        </button>
+        <button onClick="{{keepB}}" style="border:none;background:none;padding:0;cursor:pointer;border-radius:12px" style-hover="transform:translateY(-6px)" style-focus="outline:3px solid #e8734a;outline-offset:4px">
+          <dc-import name="Card" card="{{uB}}" w="150" hint-size="150px,210px"></dc-import>
+          <div style="font-weight:800;margin-top:8px;color:#2a2723">Keep this</div>
+        </button>
+      </div>
+    </sc-if>
+    <sc-if value="{{uDiscard}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">Discard {{uOtherName}}</h3>
+      <p style="margin:0 0 18px;color:#6b6357">Choose which pile receives it, face-up.</p>
+      <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;align-items:flex-start">
+        <sc-for list="{{uPiles}}" as="p" hint-placeholder-count="2">
+          <button onClick="{{p.pick}}" style="border:2px solid rgba(42,39,35,.15);background:#fff;padding:14px;cursor:pointer;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:8px" style-hover="border-color:#e8734a" style-focus="outline:3px solid #e8734a">
+            <sc-if value="{{p.hasTop}}" hint-placeholder-val="{{true}}"><dc-import name="Card" card="{{p.top}}" w="100" hint-size="100px,140px"></dc-import></sc-if>
+            <sc-if value="{{p.isEmpty}}" hint-placeholder-val="{{false}}"><div style="width:100px;aspect-ratio:63/88;border:2px dashed rgba(42,39,35,.25);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8a8272">empty</div></sc-if>
+            <div style="font-weight:800">{{p.label}} · {{p.n}}</div>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{uCrabPile}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">Your Crabs dig in</h3>
+      <p style="margin:0 0 18px;color:#6b6357">Choose a discard pile to look through. You may take any card from it.</p>
+      <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;align-items:flex-start">
+        <sc-for list="{{uPiles}}" as="p" hint-placeholder-count="2">
+          <sc-if value="{{p.hasTop}}" hint-placeholder-val="{{true}}">
+            <button onClick="{{p.pick2}}" style="border:2px solid rgba(42,39,35,.15);background:#fff;padding:14px;cursor:pointer;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:8px" style-hover="border-color:#e8734a" style-focus="outline:3px solid #e8734a">
+              <dc-import name="Card" card="{{p.top}}" w="100" hint-size="100px,140px"></dc-import>
+              <div style="font-weight:800">{{p.label}} · {{p.n}}</div>
+            </button>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{uCrabFan}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">{{uFanLabel}}</h3>
+      <p style="margin:0 0 18px;color:#6b6357">Only you can see this pile. The rest stays in order.</p>
+      <div style="display:flex;gap:12px;overflow-x:auto;padding:8px 2px">
+        <sc-for list="{{uFan}}" as="fc" hint-placeholder-count="3">
+          <button onClick="{{fc.take}}" style="border:none;background:none;padding:0;cursor:pointer;border-radius:10px;flex:none" style-hover="transform:translateY(-6px)" style-focus="outline:3px solid #e8734a;outline-offset:3px">
+            <dc-import name="Card" card="{{fc.card}}" w="100" hint-size="100px,140px"></dc-import>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{uSteal}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">Swimmer meets Shark</h3>
+      <p style="margin:0 0 18px;color:#6b6357">Choose an opponent to steal one random card from.</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{uTargets}}" as="tg" hint-placeholder-count="3">
+          <button onClick="{{tg.pick}}" style="display:flex;align-items:center;gap:12px;border:2px solid rgba(42,39,35,.15);background:#fff;padding:12px 16px;cursor:pointer;border-radius:14px;font-size:16px" style-hover="border-color:#e8734a" style-focus="outline:3px solid #e8734a">
+            <div style="font-weight:800">{{tg.name}}</div>
+            <div style="margin-left:auto;color:#6b6357">{{tg.n}}</div>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{uBacks}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">{{uTargetName}}’s hand</h3>
+      <p style="margin:0 0 18px;color:#6b6357">One card will be taken at random. Nobody else sees which.</p>
+      <div style="display:flex;gap:10px;overflow-x:auto;padding:8px 2px;justify-content:center">
+        <sc-for list="{{uBackCards}}" as="bc" hint-placeholder-count="4">
+          <dc-import name="Card" back="{{true}}" w="80" hint-size="80px,112px"></dc-import>
+        </sc-for>
+      </div>
+      <div style="display:flex;justify-content:center;margin-top:16px">
+        <button onClick="{{stealConfirm}}" style="padding:13px 26px;border-radius:999px;border:none;background:#e8734a;color:#fff;font-weight:800;font-size:16px;cursor:pointer" style-hover="filter:brightness(1.08)" style-focus="outline:3px solid #2a2723;outline-offset:2px">Steal a card</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{uEnd}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">End the round?</h3>
+      <p style="margin:0 0 18px;color:#6b6357">{{endInfo}}</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button onClick="{{humanStop}}" style="text-align:left;border:2px solid rgba(42,39,35,.15);background:#fff;padding:14px 16px;cursor:pointer;border-radius:14px" style-hover="border-color:#e8734a" style-focus="outline:3px solid #e8734a">
+          <div style="font-weight:800;font-size:16px">Stop</div>
+          <div style="color:#6b6357;font-size:14px;margin-top:2px">End the round now. Everyone reveals and scores their cards in full.</div>
+        </button>
+        <button onClick="{{humanLC}}" style="text-align:left;border:2px solid #8a5a8f;background:#f4ecf5;padding:14px 16px;cursor:pointer;border-radius:14px" style-hover="filter:brightness(1.02)" style-focus="outline:3px solid #8a5a8f">
+          <div style="font-weight:800;font-size:16px;color:#8a5a8f">Last Chance</div>
+          <div style="color:#6b6357;font-size:14px;margin-top:2px">Reveal your hand and bet it stays the best. Others get one final turn. Win the bet: you score cards + color bonus, they get only their color bonus. Lose it: the reverse.</div>
+        </button>
+        <button onClick="{{closeUi}}" style="text-align:left;border:2px solid rgba(42,39,35,.15);background:#fff;padding:14px 16px;cursor:pointer;border-radius:14px" style-hover="border-color:#e8734a" style-focus="outline:3px solid #e8734a">
+          <div style="font-weight:800;font-size:16px">Keep playing</div>
+          <div style="color:#6b6357;font-size:14px;margin-top:2px">Go back to your turn.</div>
+        </button>
+      </div>
+    </sc-if>
+    <sc-if value="{{uScore}}" hint-placeholder-val="{{false}}">
+      <h3 style="margin:0 0 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px">Round scoring</h3>
+      <p style="margin:0 0 18px;color:#6b6357">{{scoreNote}}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+        <sc-for list="{{scoreRows}}" as="sr" hint-placeholder-count="4">
+          <div style="border:2px solid rgba(42,39,35,.12);border-radius:14px;padding:14px;background:#fff">
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <div style="font-weight:800;font-size:17px">{{sr.name}}</div>
+              <div style="margin-left:auto;font-weight:800;font-size:20px;color:#e8734a">{{sr.ptsT}}</div>
+            </div>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">
+              <sc-for list="{{sr.items}}" as="it" hint-placeholder-count="2">
+                <div style="display:flex;font-size:13.5px;color:#4a443c"><span>{{it.l}}</span><span style="margin-left:auto;font-weight:800">{{it.p}}</span></div>
+              </sc-for>
+              <sc-if value="{{sr.noItems}}" hint-placeholder-val="{{false}}"><div style="font-size:13.5px;color:#8a8272">No scoring cards</div></sc-if>
+              <sc-if value="{{sr.bonusOn}}" hint-placeholder-val="{{false}}"><div style="display:flex;font-size:13.5px;color:#8a5a8f;font-weight:800"><span>{{sr.bonusT}}</span></div></sc-if>
+            </div>
+            <div style="margin-top:10px;font-size:13px;font-weight:800;color:#6b6357;border-top:1px dashed rgba(42,39,35,.2);padding-top:8px">{{sr.totalT}}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;justify-content:center;margin-top:20px">
+        <button onClick="{{scoreNext}}" style="padding:13px 28px;border-radius:999px;border:none;background:#22335a;color:#f7f1e3;font-weight:800;font-size:16px;cursor:pointer" style-hover="filter:brightness(1.15)" style-focus="outline:3px solid #e8734a;outline-offset:2px">{{scoreBtn}}</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{uVictory}}" hint-placeholder-val="{{false}}">
+      <div style="text-align:center">
+        <sc-if value="{{vMermaid}}" hint-placeholder-val="{{false}}">
+          <div style="background:linear-gradient(90deg,#d9e9f1,#f4ecf5,#dcede5,#f8e1d5);border-radius:14px;padding:10px;font-weight:800;color:#22335a;margin-bottom:14px">✦ ✦ ✦ ✦ &nbsp;All four Mermaids revealed — instant victory! &nbsp;✦ ✦ ✦ ✦</div>
+        </sc-if>
+        <h3 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:34px;color:#e8734a">{{winner}}</h3>
+        <div style="margin:18px auto 0;max-width:380px;display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{standings}}" as="st" hint-placeholder-count="4">
+            <div style="display:flex;background:#fff;border:2px solid rgba(42,39,35,.12);border-radius:12px;padding:11px 16px;font-weight:800"><span>{{st.name}}</span><span style="margin-left:auto;color:#e8734a">{{st.pts}}</span></div>
+          </sc-for>
+        </div>
+        <div style="margin-top:16px;font-size:13px;color:#6b6357">
+          <div style="font-weight:800;margin-bottom:4px">Round history ({{vHeads}})</div>
+          <sc-for list="{{vHist}}" as="vh" hint-placeholder-count="2">
+            <div style="padding:2px 0">{{vh.t}}</div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+          <button onClick="{{rematch}}" style="padding:13px 26px;border-radius:999px;border:none;background:#f2c94c;color:#22335a;font-weight:800;font-size:16px;cursor:pointer" style-hover="filter:brightness(1.07)" style-focus="outline:3px solid #22335a;outline-offset:2px">Rematch</button>
+          <button onClick="{{exitGame}}" style="padding:13px 26px;border-radius:999px;border:2px solid #22335a;background:#fff;color:#22335a;font-weight:800;font-size:16px;cursor:pointer" style-hover="background:#f0e9d8" style-focus="outline:3px solid #e8734a;outline-offset:2px">Back to menu</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{inspectOn}}" hint-placeholder-val="{{false}}">
+<div onClick="{{closeInspect}}" style="position:fixed;inset:0;background:rgba(10,16,30,.8);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#f7f1e3;color:#2a2723;border-radius:20px;padding:26px;width:min(420px,92vw);display:flex;flex-direction:column;align-items:center;gap:12px;animation:ftIn .2s ease both">
+    <dc-import name="Card" card="{{iCard}}" w="210" hint-size="210px,294px"></dc-import>
+    <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:22px">{{iName}}</div>
+    <div style="font-size:13px;font-weight:800;color:#8a5a8f">{{iKind}} {{iCount}}</div>
+    <div style="font-size:15px;line-height:1.5;text-align:center;color:#4a443c">{{iEff}}</div>
+    <button onClick="{{closeInspect}}" style="padding:11px 24px;border-radius:999px;border:none;background:#22335a;color:#f7f1e3;font-weight:800;cursor:pointer" style-focus="outline:3px solid #e8734a;outline-offset:2px">Close</button>
+  </div>
+</div>
+</sc-if>
+
+<div style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none">
+  <sc-for list="{{toasts}}" as="tt" hint-placeholder-count="0">
+    <div style="background:#f7f1e3;color:#22335a;font-weight:800;font-size:14px;padding:10px 20px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:ftIn .25s ease both">{{tt.m}}</div>
+  </sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;reducedMotion&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Accessibility&quot;},&quot;botSpeed&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:800,&quot;min&quot;:300,&quot;max&quot;:2000,&quot;step&quot;:100,&quot;unit&quot;:&quot;ms&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Demo&quot;}}">
+const COLORS = ['blue','coral','green','plum'];
+const DEFS = [
+  { t:'crab', n:'Tidepool Crab', count:9, kind:'pair', eff:'Play a pair: look through either discard pile and take any card from it.' },
+  { t:'boat', n:'Paper Skiff', count:8, kind:'pair', eff:'Play a pair: take another full turn right after this one.' },
+  { t:'fish', n:'Ribbon Fish', count:7, kind:'pair', eff:'Play a pair: draw the top card of the deck into your hand.' },
+  { t:'swimmer', n:'Wave Swimmer', count:5, kind:'pair', eff:'Play with a Shark: steal a random card from an opponent.' },
+  { t:'shark', n:'Paper Shark', count:5, kind:'pair', eff:'Play with a Swimmer: steal a random card from an opponent.' },
+  { t:'mermaid', n:'Mermaid', count:4, kind:'mermaid', eff:'Scores 1 point per card of one of your most common colors — largest group first, no color scored twice. Reveal all four Mermaids to win the game instantly.' },
+  { t:'shell', n:'Spiral Shell', count:6, kind:'collect', eff:'Collection: 0, 2, 4, 6, 8, 10 points for 1–6 Shells.' },
+  { t:'octopus', n:'Ink Octopus', count:5, kind:'collect', eff:'Collection: 0, 3, 6, 9, 12 points for 1–5 Octopuses.' },
+  { t:'penguin', n:'Cove Penguin', count:3, kind:'collect', eff:'Collection: 1, 3, 5 points for 1–3 Penguins.' },
+  { t:'sailor', n:'Deckhand', count:2, kind:'collect', eff:'Collection: 0 points alone, 5 points as a pair.' },
+  { t:'lighthouse', n:'The Lighthouse', count:1, kind:'mult', eff:'Scores 1 point for every Boat you have. Does not count as a Boat.' },
+  { t:'shoal', n:'Shoal of Fish', count:1, kind:'mult', eff:'Scores 1 point for every Fish you have. Does not count as a Fish.' },
+  { t:'colony', n:'Penguin Colony', count:1, kind:'mult', eff:'Scores 2 points for every Penguin you have. Does not count as a Penguin.' },
+  { t:'captain', n:'The Captain', count:1, kind:'mult', eff:'Scores 3 points for every Sailor you have. Does not count as a Sailor.' }
+];
+const MERMS = [ {n:'Mermaid of Foam',acc:'blue'}, {n:'Mermaid of Dawn',acc:'coral'}, {n:'Mermaid of Kelp',acc:'green'}, {n:'Mermaid of Dusk',acc:'plum'} ];
+const MULTC = { lighthouse:'blue', shoal:'green', colony:'plum', captain:'coral' };
+const LAD = { shell:[0,0,2,4,6,8,10], octopus:[0,0,3,6,9,12], penguin:[0,1,3,5], sailor:[0,0,5] };
+const MUL = { lighthouse:['boat',1,'The Lighthouse'], shoal:['fish',1,'Shoal of Fish'], colony:['penguin',2,'Penguin Colony'], captain:['sailor',3,'The Captain'] };
+const TARGET = { 2:40, 3:35, 4:30 };
+const BOTS = ['Nori','Wren','Cove'];
+const KIND_L = { pair:'Action pair', collect:'Collection', mult:'Multiplier', mermaid:'Mermaid' };
+const RT = [
+  { l:'Setup', body:[ 'Folded Tides is played with a 58-card deck by 2–4 players.', 'At the start of each round, shuffle the deck, place it face-down in the middle, and flip two cards to start two separate face-up discard piles.', 'Everyone begins each round with an empty hand. The first player rotates every round.', 'Play to 40 total points with 2 players, 35 with 3, or 30 with 4.' ] },
+  { l:'Your turn', body:[ 'Begin your turn by taking exactly one card, in one of two ways:', 'Draw the top two deck cards, keep one, and place the other face-up on either discard pile. If a pile is empty, your discard must go there.', 'Or take the visible top card of either discard pile.', 'After taking a card, you may play any number of valid pairs, then end your turn.' ] },
+  { l:'Pairs & actions', body:[ 'Two Crabs: look through one discard pile and take any card from it.', 'Two Boats: take another full turn immediately after this one.', 'Two Fish: draw the top card of the deck into your hand.', 'A Swimmer and a Shark together: steal one random card from an opponent’s hand.', 'Every pair is also worth 1 point at scoring — whether played face-up or still in your hand.' ] },
+  { l:'Scoring', body:[ 'Shells score 0 / 2 / 4 / 6 / 8 / 10 points for 1–6 cards. Octopuses: 0 / 3 / 6 / 9 / 12. Penguins: 1 / 3 / 5. Sailors: 0 alone, 5 as a pair.', 'The Lighthouse scores 1 point per Boat, the Shoal of Fish 1 per Fish, the Penguin Colony 2 per Penguin, and the Captain 3 per Sailor.', 'Each Mermaid scores 1 point per card of one of your most common colors — largest group first, and no color counts twice. Mermaids themselves are pearl-white cards.', 'Your color bonus is the size of your single largest color group. It only comes into play during Last Chance.' ] },
+  { l:'Ending a round', body:[ 'If you have 7 or more visible points after your actions, you may end the round.', 'STOP: the round ends immediately, all hands are revealed, and everyone scores their cards in full.', 'LAST CHANCE: reveal your hand and bet it stays the best. Every opponent gets exactly one final turn, then reveals; a revealed hand is safe from stealing.', 'If your card score ties or beats every opponent, you score your cards plus your color bonus, while opponents score only their color bonus. If anyone beats you, they all score in full and you keep only your color bonus.', 'If the deck runs out at the end of any turn, the round ends at once and nobody scores.' ] },
+  { l:'Mermaid victory', body:[ 'Mermaids are pearl-white cards that score alongside your biggest color groups.', 'If you ever hold all four Mermaids at once, reveal them — you win the entire game immediately, regardless of score.' ] }
+];
+const chipBg = on => on ? '#f2c94c' : 'rgba(247,241,227,.08)';
+const chipFg = on => on ? '#22335a' : '#f7f1e3';
+
+class Component extends DCLogic {
+  state = { screen:'landing', joinCode:'', joinErr:'', formName:'You', formN:4, formTimer:'Off', formPass:'', reduced:false, sound:false, copied:false, roomCode:'', lobbySlots:[], g:null, sel:[], ui:null, inspect:null, logOpen:false, toasts:[], galKind:'all', galColor:'all', ruleTab:0, backTo:'landing', isMobile:false };
+  componentDidMount() {
+    if (this.props.reducedMotion) this.setState({ reduced:true });
+    this.mq = window.matchMedia('(max-width:720px)');
+    this.mqH = window.matchMedia('(max-height:640px)');
+    this.onMq = () => this.setState({ isMobile: this.mq.matches, isShort: this.mqH.matches });
+    this.onMq(); this.mq.addEventListener('change', this.onMq); this.mqH.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() { this.mq && this.mq.removeEventListener('change', this.onMq); this.mqH && this.mqH.removeEventListener('change', this.onMq); }
+  d(ms) { return new Promise(r => setTimeout(r, ms)); }
+  sp() { return this.props.botSpeed ?? 800; }
+  toast(m) { const t = { id: Math.random(), m }; this.setState(s => ({ toasts: [...s.toasts, t] })); setTimeout(() => this.setState(s => ({ toasts: s.toasts.filter(x => x !== t) })), 3400); }
+  blip() { if (!this.state.sound) return; try { const a = this.ac || (this.ac = new (window.AudioContext || window.webkitAudioContext)()); const o = a.createOscillator(), gn = a.createGain(); o.frequency.value = 540; gn.gain.setValueAtTime(.06, a.currentTime); gn.gain.exponentialRampToValueAtTime(.001, a.currentTime + .14); o.connect(gn); gn.connect(a.destination); o.start(); o.stop(a.currentTime + .15); } catch (e) {} }
+  log(t) { const g = this.state.g; if (g) { g.log.push(t); this.forceUpdate(); } }
+  buildDeck() {
+    let id = 0; const deck = [];
+    DEFS.forEach(d => { for (let i = 0; i < d.count; i++) deck.push({ id:'c' + (id++), t:d.t, n:d.t === 'mermaid' ? MERMS[i].n : d.n, color:d.kind === 'mermaid' ? 'pearl' : (d.kind === 'mult' ? MULTC[d.t] : COLORS[i % 4]), acc:d.t === 'mermaid' ? MERMS[i].acc : undefined }); });
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    return deck;
+  }
+  all(p) { return [...p.hand, ...p.played]; }
+  score(cards) {
+    const by = {}; cards.forEach(c => by[c.t] = (by[c.t] || 0) + 1);
+    const items = []; let s = 0;
+    [['crab','Crab pairs'],['boat','Boat pairs'],['fish','Fish pairs']].forEach(([t, l]) => { const n = Math.floor((by[t] || 0) / 2); if (n) { items.push({ l: l + ' ×' + n, p: n }); s += n; } });
+    const ss = Math.min(by.swimmer || 0, by.shark || 0); if (ss) { items.push({ l: 'Swimmer + Shark ×' + ss, p: ss }); s += ss; }
+    Object.entries(LAD).forEach(([t, lad]) => { const n = by[t] || 0; if (n) { const p = lad[Math.min(n, lad.length - 1)]; items.push({ l: DEFS.find(d => d.t === t).n + 's ×' + n, p }); s += p; } });
+    Object.entries(MUL).forEach(([t, [of, m, nm]]) => { if (by[t]) { const p = (by[of] || 0) * m; items.push({ l: nm, p }); s += p; } });
+    const cc = {}; cards.forEach(c => cc[c.color] = (cc[c.color] || 0) + 1);
+    const groups = Object.values(cc).sort((a, b) => b - a);
+    const nm2 = by.mermaid || 0;
+    if (nm2) { let mp = 0; for (let k = 0; k < nm2; k++) mp += groups[k] || 0; items.push({ l: 'Mermaids ×' + nm2, p: mp }); s += mp; }
+    return { items, cardScore: s, bonus: groups[0] || 0 };
+  }
+  startDemo() { this.newGame(4, this.state.formName || 'You'); }
+  createRoom() {
+    const code = 'FT-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const n = this.state.formN;
+    const slots = [{ name: this.state.formName || 'You', host: true, ready: true, filled: true }];
+    for (let i = 1; i < n; i++) slots.push({ filled: false });
+    this.setState({ screen: 'lobby', roomCode: code, lobbySlots: slots });
+    for (let i = 1; i < n; i++) {
+      setTimeout(() => { if (this.state.screen !== 'lobby') return; const sl = [...this.state.lobbySlots]; sl[i] = { name: BOTS[i - 1], filled: true, ready: false }; this.setState({ lobbySlots: sl });
+        setTimeout(() => { if (this.state.screen !== 'lobby') return; const s2 = [...this.state.lobbySlots]; s2[i] = { ...s2[i], ready: true }; this.setState({ lobbySlots: s2 }); }, 700 + i * 250);
+      }, 800 * i);
+    }
+  }
+  newGame(n, name) {
+    const players = [{ name, bot: false }].concat(BOTS.slice(0, n - 1).map(b => ({ name: b, bot: true }))).map(p => ({ ...p, hand: [], played: [], total: 0, revealed: false, prot: false, last: '', conn: true }));
+    const g = { players, deck: [], piles: [[], []], turn: 0, round: 0, phase: 'choose', extra: 0, lc: null, log: [], target: TARGET[n] || 30, over: false, history: [] };
+    this.setState({ screen: 'table', g, sel: [], ui: null, logOpen: false }, () => this.newRound());
+  }
+  newRound() {
+    const g = this.state.g; g.round++;
+    g.deck = this.buildDeck(); g.piles = [[g.deck.pop()], [g.deck.pop()]];
+    g.players.forEach(p => { p.hand = []; p.played = []; p.revealed = false; p.prot = false; p.last = ''; });
+    g.extra = 0; g.lc = null; g.turn = (g.round - 1) % g.players.length;
+    g.log.push('— Round ' + g.round + ' begins —');
+    this.setState({ sel: [], ui: null }, () => this.startTurn());
+  }
+  startTurn() { const g = this.state.g; if (!g || g.over) return; g.phase = 'choose'; this.setState({ sel: [] }); if (g.players[g.turn].bot) this.botTurn(g.turn); }
+  endTurn() {
+    const g = this.state.g; const p = g.players[g.turn];
+    if (g.lc) { p.revealed = true; p.prot = true; this.log(p.name + ' reveals their hand — it is now safe from stealing.'); if (g.lc.queue.length === 0) { this.roundEnd('lc'); return; } g.turn = g.lc.queue.shift(); this.forceUpdate(); this.startTurn(); return; }
+    if (g.deck.length === 0) { this.log('The deck is empty — the round ends.'); this.roundEnd('deck'); return; }
+    if (g.extra > 0) { g.extra--; this.log(p.name + ' takes an extra turn (Boats).'); this.toast(p.name === g.players[0].name ? 'Your extra turn starts now!' : p.name + ' takes an extra turn.'); this.forceUpdate(); this.startTurn(); return; }
+    g.turn = (g.turn + 1) % g.players.length; this.forceUpdate(); this.startTurn();
+  }
+  myTurn() { const g = this.state.g; return g && !g.over && g.turn === 0; }
+  mermaidCheck(i) {
+    const g = this.state.g; const p = g.players[i];
+    if (this.all(p).filter(c => c.t === 'mermaid').length >= 4) { g.over = true; g.players.forEach(q => q.revealed = true); this.log(p.name + ' reveals all four Mermaids — instant victory!'); this.showVictory(p.name, true); return true; }
+    return false;
+  }
+  drawTwo() {
+    const g = this.state.g; if (!this.myTurn() || g.phase !== 'choose') return;
+    if (g.deck.length === 0) { this.toast('The deck is empty — take from a discard pile.'); return; }
+    const a = g.deck.pop(); const b = g.deck.pop(); this.blip();
+    if (!b) { g.players[0].hand.push(a); g.players[0].last = 'drew the last deck card'; g.phase = 'act'; this.log('You drew the last deck card.'); this.toast('Only one card remained — it goes straight to your hand.'); this.forceUpdate(); this.mermaidCheck(0); return; }
+    this.setState({ ui: { type: 'draw', a, b } });
+  }
+  keep(which) {
+    const g = this.state.g, u = this.state.ui;
+    const kept = which === 'a' ? u.a : u.b, other = which === 'a' ? u.b : u.a;
+    g.players[0].hand.push(kept); g.players[0].last = 'drew from the deck'; this.blip();
+    const ei = g.piles.findIndex(pl => pl.length === 0);
+    if (ei >= 0) { g.piles[ei].push(other); g.phase = 'act'; this.log('You drew two and kept one; your discard refilled the empty pile ' + (ei ? 'B' : 'A') + '.'); this.setState({ ui: null }); this.toast('Pile ' + (ei ? 'B' : 'A') + ' was empty — your discard must go there.'); this.mermaidCheck(0); return; }
+    this.setState({ ui: { type: 'discard', other } });
+  }
+  placeDiscard(i) { const g = this.state.g, u = this.state.ui; if (!u || u.type !== 'discard') { this.setState({ ui: null }); return; } g.piles[i].push(u.other); g.phase = 'act'; this.log('You drew from the deck and discarded to pile ' + (i ? 'B' : 'A') + '.'); this.setState({ ui: null }); this.mermaidCheck(0); }
+  takePile(i) {
+    const g = this.state.g; if (!this.myTurn() || g.phase !== 'choose') return;
+    if (g.piles[i].length === 0) { this.toast('That pile is empty.'); return; }
+    const c = g.piles[i].pop(); g.players[0].hand.push(c); g.phase = 'act'; g.players[0].last = 'took from pile ' + (i ? 'B' : 'A'); this.blip();
+    this.log('You took ' + c.n + ' from pile ' + (i ? 'B' : 'A') + '.'); this.forceUpdate(); this.mermaidCheck(0);
+  }
+  tapCard(i) {
+    const g = this.state.g; const me = g.players[0]; const c = me.hand[i];
+    if (!this.myTurn() || g.phase !== 'act') { this.openInspect(c); return; }
+    let sel = [...this.state.sel];
+    if (sel.includes(i)) sel = sel.filter(x => x !== i); else { sel.push(i); if (sel.length > 2) sel.shift(); }
+    this.setState({ sel });
+  }
+  openInspect(c) { const d = DEFS.find(x => x.t === c.t) || {}; this.setState({ inspect: { card: c, n: c.n, eff: d.eff || '', kindL: KIND_L[d.kind] || '', count: '' } }); }
+  pairInfo(cards) {
+    if (cards.length !== 2) return { ok: false, reason: '' };
+    const [a, b] = cards; const P = ['crab', 'boat', 'fish'];
+    if (a.t === b.t && P.includes(a.t)) return { ok: true, kind: a.t, label: a.n + ' pair' };
+    const ts = [a.t, b.t];
+    if (ts.includes('swimmer') && ts.includes('shark')) return { ok: true, kind: 'steal', label: 'Swimmer + Shark' };
+    if (a.t === b.t && LAD[a.t]) return { ok: false, reason: a.n + 's score as a collection at round end — keep them in hand.' };
+    if (a.t === b.t) return { ok: false, reason: 'These cards score on their own — they have no pair action.' };
+    return { ok: false, reason: 'These two cards don’t form a playable pair.' };
+  }
+  stealTargets() { const g = this.state.g; return g.players.map((p, i) => ({ p, i })).filter(x => x.i !== g.turn && x.p.hand.length > 0 && !x.p.prot); }
+  playPair() {
+    const g = this.state.g, me = g.players[0];
+    const selAsc = [...this.state.sel].sort((x, y) => x - y);
+    const cards = selAsc.map(i => me.hand[i]);
+    const pi = this.pairInfo(cards); if (!pi.ok) return;
+    if (pi.kind === 'steal' && this.stealTargets().length === 0) { this.toast('No opponent can be stolen from right now.'); return; }
+    if (pi.kind === 'crab' && g.piles[0].length === 0 && g.piles[1].length === 0) { this.toast('Both discard piles are empty — nothing to dig through.'); return; }
+    [...selAsc].reverse().forEach(i => me.hand.splice(i, 1)); me.played.push(...cards);
+    this.setState({ sel: [] }); this.blip();
+    if (pi.kind === 'boat') { g.extra++; me.last = 'played a Boat pair'; this.log('You played Boats — an extra turn is banked.'); this.toast('Extra turn earned! It begins when you end this one.'); this.forceUpdate(); }
+    else if (pi.kind === 'fish') { me.last = 'played a Fish pair'; if (g.deck.length === 0) { this.log('You played Fish, but the deck is empty.'); this.toast('Deck empty — no card to draw.'); } else { const c = g.deck.pop(); me.hand.push(c); this.log('You played Fish and drew from the deck.'); this.toast('You drew ' + c.n + '.'); } this.forceUpdate(); this.mermaidCheck(0); }
+    else if (pi.kind === 'crab') { me.last = 'played a Crab pair'; const wc = [0, 1].filter(x => g.piles[x].length > 0); this.log('You played Crabs and dig into a discard pile.'); if (wc.length === 1) this.setState({ ui: { type: 'crabFan', pile: wc[0] } }); else this.setState({ ui: { type: 'crabPile' } }); }
+    else { me.last = 'played Swimmer + Shark'; this.setState({ ui: { type: 'steal' } }); }
+  }
+  crabPick(pile) { this.setState({ ui: { type: 'crabFan', pile } }); }
+  crabTake(idx) { const g = this.state.g, u = this.state.ui; const c = g.piles[u.pile].splice(idx, 1)[0]; g.players[0].hand.push(c); this.log('You took a hidden card from pile ' + (u.pile ? 'B' : 'A') + ' with your Crabs.'); this.toast('You took ' + c.n + '.'); this.setState({ ui: null }); this.mermaidCheck(0); }
+  stealFrom(i) { this.setState({ ui: { type: 'backs', target: i } }); }
+  stealConfirm() {
+    const g = this.state.g, u = this.state.ui; const t = g.players[u.target];
+    const c = t.hand.splice(Math.floor(Math.random() * t.hand.length), 1)[0];
+    g.players[0].hand.push(c); this.log('You stole a card from ' + t.name + '.'); this.toast('You stole ' + c.n + '.');
+    this.setState({ ui: null }); this.mermaidCheck(0);
+  }
+  humanEnd() { const g = this.state.g; if (!g.players[0].last) g.players[0].last = 'ended their turn'; this.setState({ ui: null, sel: [] }); this.endTurn(); }
+  doStop(ci) { const g = this.state.g; this.log(g.players[ci].name + ' calls STOP — the round ends.'); this.roundEnd('stop', ci); }
+  doLC(ci) {
+    const g = this.state.g; const p = g.players[ci]; p.revealed = true; p.prot = true;
+    const n = g.players.length; const queue = []; for (let k = 1; k < n; k++) queue.push((ci + k) % n);
+    g.lc = { caller: ci, queue }; this.log(p.name + ' calls LAST CHANCE and reveals their hand!');
+    this.setState({ ui: null, sel: [] }); g.turn = g.lc.queue.shift(); this.forceUpdate(); this.startTurn();
+  }
+  roundEnd(mode, ci) {
+    const g = this.state.g; g.players.forEach(p => p.revealed = true);
+    const br = g.players.map(p => this.score(this.all(p)));
+    let note = '';
+    const res = g.players.map((p, i) => ({ name: p.name, i, items: br[i].items, cs: br[i].cardScore, bonus: br[i].bonus, bonusOn: false, pts: 0 }));
+    if (mode === 'deck') note = 'The deck ran out at the end of a turn — the round ends immediately and nobody scores any points.';
+    else if (mode === 'stop') { note = g.players[ci].name + ' stopped the round. Everyone reveals and scores their cards in full.'; res.forEach(r => r.pts = r.cs); }
+    else {
+      const c = ci ?? g.lc.caller; const cs = br[c].cardScore;
+      const success = res.every(r => r.i === c || cs >= r.cs);
+      if (success) { note = g.players[c].name + '’s Last Chance succeeds! Cards + color bonus for the caller; everyone else keeps only their color bonus.'; res.forEach(r => { r.bonusOn = true; r.pts = r.i === c ? r.cs + r.bonus : r.bonus; }); }
+      else { note = g.players[c].name + '’s Last Chance fails. The caller keeps only their color bonus; everyone else scores cards in full.'; res.forEach(r => { if (r.i === c) { r.bonusOn = true; r.pts = r.bonus; } else r.pts = r.cs; }); }
+    }
+    res.forEach(r => { g.players[r.i].total += r.pts; r.total = g.players[r.i].total; });
+    g.history.push({ round: g.round, pts: res.map(r => r.pts) });
+    let winner = null;
+    if (g.players.some(p => p.total >= g.target)) {
+      g.over = true;
+      const mx = Math.max(...g.players.map(p => p.total));
+      const tied = res.filter(r => g.players[r.i].total === mx);
+      winner = (tied.length === 1 ? tied[0] : tied.reduce((a, b) => b.pts > a.pts ? b : a)).name;
+    }
+    this.setState({ ui: { type: 'score', res, note, over: g.over, winner }, sel: [] });
+  }
+  scoreNext() { const u = this.state.ui; if (u.over) this.showVictory(u.winner, false); else this.newRound(); }
+  showVictory(winner, mermaid) {
+    const g = this.state.g; g.over = true;
+    const standings = [...g.players].sort((a, b) => b.total - a.total).map(p => ({ name: p.name, pts: p.total + ' pts' }));
+    const heads = g.players.map(p => p.name).join(' · ');
+    const hist = g.history.map(h => ({ t: 'Round ' + h.round + ':  ' + h.pts.join('  ·  ') }));
+    this.setState({ ui: { type: 'victory', winner, mermaid, standings, heads, hist } });
+  }
+  rematch() { const g = this.state.g; this.newGame(g.players.length, g.players[0].name); }
+  exitGame() { this.setState({ screen: 'landing', g: null, ui: null, inspect: null }); }
+  async botTurn(i) {
+    const g = this.state.g;
+    const alive = () => this.state.g === g && !g.over && g.turn === i && this.state.screen === 'table';
+    const p = g.players[i]; const D = this.sp();
+    await this.d(D); if (!alive()) return;
+    const want = c => {
+      if (!c) return 0; const m = {}; this.all(p).forEach(x => m[x.t] = (m[x.t] || 0) + 1);
+      if (['crab', 'boat', 'fish'].includes(c.t) && (m[c.t] || 0) % 2 === 1) return 3;
+      if (c.t === 'swimmer' && (m.shark || 0) > (m.swimmer || 0)) return 3;
+      if (c.t === 'shark' && (m.swimmer || 0) > (m.shark || 0)) return 3;
+      if (c.t === 'mermaid') return 3;
+      if (LAD[c.t] && (m[c.t] || 0) > 0) return 2;
+      if (MUL[c.t]) return 2;
+      return 1;
+    };
+    const tops = g.piles.map(pl => pl[pl.length - 1]);
+    let took = false;
+    if (g.deck.length === 0 || (Math.max(want(tops[0]), want(tops[1])) >= 3 && Math.random() < .75)) {
+      let pi = want(tops[0]) >= want(tops[1]) ? 0 : 1; if (!tops[pi]) pi = 1 - pi;
+      if (tops[pi]) { p.hand.push(g.piles[pi].pop()); p.last = 'took from pile ' + (pi ? 'B' : 'A'); this.log(p.name + ' took the top card of pile ' + (pi ? 'B' : 'A') + '.'); took = true; }
+    }
+    if (!took) {
+      if (g.deck.length === 0) { this.log(p.name + ' had nothing to take.'); this.endTurn(); return; }
+      const a = g.deck.pop(), b = g.deck.pop();
+      if (!b) { p.hand.push(a); this.log(p.name + ' drew the last deck card.'); }
+      else {
+        const keep = want(a) >= want(b) ? a : b, other = keep === a ? b : a;
+        p.hand.push(keep);
+        const ei = g.piles.findIndex(pl => pl.length === 0);
+        const pi = ei >= 0 ? ei : (g.piles[0].length <= g.piles[1].length ? 0 : 1);
+        g.piles[pi].push(other);
+        this.log(p.name + ' drew two, kept one, and discarded to pile ' + (pi ? 'B' : 'A') + '.');
+      }
+      p.last = 'drew from the deck';
+    }
+    this.forceUpdate(); if (this.mermaidCheck(i)) return;
+    let guard = 0;
+    while (guard++ < 6) {
+      await this.d(D); if (!alive()) return;
+      const m = {}; p.hand.forEach(c => m[c.t] = (m[c.t] || 0) + 1);
+      let kind = null;
+      if ((m.crab || 0) >= 2) kind = 'crab'; else if ((m.boat || 0) >= 2) kind = 'boat'; else if ((m.fish || 0) >= 2) kind = 'fish'; else if ((m.swimmer || 0) >= 1 && (m.shark || 0) >= 1) kind = 'steal';
+      if (!kind) break;
+      const take1 = t => { const ix = p.hand.findIndex(c => c.t === t); return p.hand.splice(ix, 1)[0]; };
+      if (kind === 'steal') {
+        const tg = g.players.map((q, qi) => ({ q, qi })).filter(x => x.qi !== i && x.q.hand.length > 0 && !x.q.prot);
+        if (tg.length === 0) break;
+        p.played.push(take1('swimmer'), take1('shark'));
+        const t = tg[Math.floor(Math.random() * tg.length)];
+        const c = t.q.hand.splice(Math.floor(Math.random() * t.q.hand.length), 1)[0];
+        p.hand.push(c); p.last = 'stole a card from ' + t.q.name;
+        this.log(p.name + ' played Swimmer + Shark and stole a card from ' + t.q.name + '.');
+        if (t.qi === 0) this.toast(p.name + ' stole a card from you!');
+      } else if (kind === 'crab') {
+        const wc = [0, 1].filter(x => g.piles[x].length > 0); if (wc.length === 0) break;
+        p.played.push(take1('crab'), take1('crab'));
+        const pi = wc[Math.floor(Math.random() * wc.length)]; const pile = g.piles[pi];
+        let bi = 0, bv = -1; pile.forEach((c, ci2) => { const v = want(c); if (v >= bv) { bv = v; bi = ci2; } });
+        p.hand.push(pile.splice(bi, 1)[0]); p.last = 'played a Crab pair';
+        this.log(p.name + ' played Crabs and took a hidden card from pile ' + (pi ? 'B' : 'A') + '.');
+      } else if (kind === 'boat') {
+        p.played.push(take1('boat'), take1('boat')); g.extra++; p.last = 'played a Boat pair';
+        this.log(p.name + ' played Boats — extra turn!');
+      } else {
+        p.played.push(take1('fish'), take1('fish')); p.last = 'played a Fish pair';
+        if (g.deck.length) { p.hand.push(g.deck.pop()); this.log(p.name + ' played Fish and drew a card.'); }
+        else this.log(p.name + ' played Fish, but the deck is empty.');
+      }
+      this.forceUpdate(); if (this.mermaidCheck(i)) return;
+    }
+    await this.d(D * .7); if (!alive()) return;
+    if (!g.lc) {
+      const sc = this.score(this.all(p)).cardScore;
+      if (sc >= 7) { const r = Math.random(); if (sc >= 11 || r < .35) { this.doStop(i); return; } if (r < .55) { this.doLC(i); return; } }
+    }
+    this.endTurn();
+  }
+  renderVals() {
+    const S = this.state, g = S.g;
+    const mob = S.isMobile;
+    const v = {
+      landing: S.screen === 'landing', create: S.screen === 'create', lobby: S.screen === 'lobby', table: S.screen === 'table' && !!g, gallery: S.screen === 'gallery', rulesScr: S.screen === 'rules',
+      toasts: S.toasts,
+      goLanding: () => this.setState({ screen: 'landing', joinErr: '' }),
+      goCreate: () => this.setState({ screen: 'create' }),
+      goGallery: () => this.setState({ screen: 'gallery', backTo: S.screen }),
+      goRules: () => this.setState({ screen: 'rules', backTo: S.screen }),
+      rulesBack: () => this.setState({ screen: S.backTo === 'rules' || S.backTo === 'gallery' ? 'landing' : S.backTo || 'landing' }),
+      startDemo: () => this.startDemo(),
+      joinCode: S.joinCode, setJoin: e => this.setState({ joinCode: e.target.value.toUpperCase(), joinErr: '' }),
+      doJoin: () => { const c = S.joinCode.trim(); if (c === 'DEMO') this.startDemo(); else this.setState({ joinErr: c ? 'No room found with code “' + c + '” — rooms in this prototype are local. Try DEMO.' : 'Enter a room code, or try DEMO.' }); },
+      joinErr: S.joinErr, joinErrOn: !!S.joinErr,
+      formName: S.formName, setFormName: e => this.setState({ formName: e.target.value }),
+      playerOpts: [2, 3, 4].map(n => ({ l: n + ' players', set: () => this.setState({ formN: n }), bg: chipBg(S.formN === n), fg: chipFg(S.formN === n) })),
+      targetLabel: 'Target score: ' + TARGET[S.formN] + ' points (set by player count)',
+      timerOpts: ['Off', '30s', '60s'].map(t => ({ l: t, set: () => this.setState({ formTimer: t }), bg: chipBg(S.formTimer === t), fg: chipFg(S.formTimer === t) })),
+      formPass: S.formPass, setFormPass: e => this.setState({ formPass: e.target.value }),
+      reducedLabel: 'Reduced motion: ' + (S.reduced ? 'On' : 'Off'), toggleReduced: () => this.setState({ reduced: !S.reduced }),
+      createRoom: () => this.createRoom(),
+      roomCode: S.roomCode, inviteLink: 'folded-tides.example/join/' + S.roomCode,
+      copyInvite: () => { try { navigator.clipboard.writeText('https://folded-tides.example/join/' + S.roomCode); } catch (e) {} this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1600); },
+      copyLabel: S.copied ? 'Copied!' : 'Copy invite',
+      slots: S.lobbySlots.map(s => ({ name: s.filled ? s.name : 'Waiting for a player…', ready: !!s.ready, init: s.filled ? s.name[0] : '·', sub: s.host ? 'Host' : (s.filled ? (s.ready ? 'Ready' : 'Joining…') : 'Share the invite link') })),
+      startGame: () => this.newGame(this.state.formN, this.state.formName || 'You'),
+      soundLabel: 'Sound ' + (S.sound ? 'on' : 'off'), toggleSound: () => this.setState({ sound: !S.sound }),
+      exitGame: () => this.exitGame(),
+      logOpen: S.logOpen, toggleLog: () => this.setState({ logOpen: !S.logOpen }), logLabel: S.logOpen ? 'Hide log' : 'Log',
+      opps: [], piles: [], hand: [], logs: [], myPlayed: [], myPlayedOn: false, handEmpty: false,
+      roundInfo: '', turnName: '', phaseMsg: '', dirText: '', lcOn: false, lcText: '', turnColor: '#f7f1e3',
+      deckN: 0, deckHas: false, deckEmptyF: false, canDraw: false, drawTwo: () => this.drawTwo(), deckAnim: 'none',
+      myScoreText: '', meProt: false, canPair: false, pairLabel: '', playPair: () => this.playPair(), selReason: '', selReasonOn: false,
+      canEnd: false, endLabel: 'End turn', endTurnH: () => this.humanEnd(), canStop: false, askEnd: () => this.setState({ ui: { type: 'end' } }),
+      handW: S.isShort ? 68 : (mob ? 78 : 110), oppW: mob || S.isShort ? 38 : 46, deckW: S.isShort ? 58 : (mob ? 74 : 92), pileW: S.isShort ? 60 : (mob ? 74 : 96),
+      handOverlap: mob ? '0px' : '-24px', handPad: mob ? '16px' : '40px', handGap: mob ? '8px' : '0px', handJustify: 'flex-start',
+      bannerOrder: mob ? '-1' : '0', bannerW: mob ? '100%' : 'auto',
+      closeUi: () => this.setState({ ui: null }),
+      closeInspect: () => this.setState({ inspect: null })
+    };
+    const canStartV = S.lobbySlots.length > 0 && S.lobbySlots.every(s => s.filled && s.ready);
+    v.startDisabled = !canStartV; v.startOpacity = canStartV ? 1 : .5;
+    v.startLabel = canStartV ? 'Start game' : 'Waiting for players…';
+    const on = b => b;
+    v.galKinds = [['all', 'All'], ['pair', 'Action pairs'], ['collect', 'Collections'], ['mult', 'Multipliers'], ['mermaid', 'Mermaids']].map(([k, l]) => ({ l, set: () => this.setState({ galKind: k }), bg: chipBg(S.galKind === k), fg: chipFg(S.galKind === k) }));
+    v.galColors = [['all', 'All colors'], ['blue', '● Blue'], ['coral', '▲ Coral'], ['green', '■ Green'], ['plum', '◆ Plum'], ['pearl', '✦ Pearl']].map(([k, l]) => ({ l, set: () => this.setState({ galColor: k }), bg: chipBg(S.galColor === k), fg: chipFg(S.galColor === k) }));
+    v.galItems = DEFS.filter(d => S.galKind === 'all' || d.kind === S.galKind).flatMap((d, di) => {
+      if (d.t === 'mermaid') {
+        if (S.galColor !== 'all' && S.galColor !== 'pearl') return [];
+        return MERMS.map(mm => ({ card: { t: 'mermaid', n: mm.n, color: 'pearl', acc: mm.acc }, count: '×1', n: mm.n, kindL: 'Mermaid', eff: d.eff }));
+      }
+      if (d.kind === 'mult') { if (S.galColor !== 'all' && S.galColor !== MULTC[d.t]) return []; return [{ card: { t: d.t, n: d.n, color: MULTC[d.t] }, count: '×1', n: d.n, kindL: 'Multiplier', eff: d.eff }]; }
+      if (S.galColor === 'pearl') return [];
+      const color = S.galColor !== 'all' ? S.galColor : COLORS[di % 4];
+      return [{ card: { t: d.t, n: d.n, color }, count: '×' + d.count, n: d.n, kindL: KIND_L[d.kind], eff: d.eff }];
+    }).map(x => ({ ...x, open: () => this.setState({ inspect: { ...x, count: x.count === '×1' ? 'In deck: 1' : 'In deck: ' + x.count.slice(1), kindL: x.kindL } }) }));
+    v.ruleTabs = RT.map((r, i) => ({ l: r.l, set: () => this.setState({ ruleTab: i }), bg: chipBg(S.ruleTab === i), fg: chipFg(S.ruleTab === i) }));
+    v.ruleTitle = RT[S.ruleTab].l; v.ruleBody = RT[S.ruleTab].body.map(t => ({ t }));
+    v.inspectOn = !!S.inspect; const I = S.inspect || {};
+    v.iCard = I.card; v.iName = I.n || ''; v.iEff = I.eff || ''; v.iKind = I.kindL || ''; v.iCount = I.count ? '· ' + I.count : '';
+    if (v.table) {
+      const me = g.players[0]; const cur = g.players[g.turn]; const your = g.turn === 0;
+      const myBr = this.score(this.all(me));
+      v.roundInfo = 'Round ' + g.round + ' · First to ' + g.target + ' pts';
+      v.turnName = your ? 'Your turn' : cur.name + '’s turn';
+      v.turnColor = your ? '#f2c94c' : '#f7f1e3';
+      v.phaseMsg = g.lc ? (your && !me.revealed ? 'Final turn! Take a card, play pairs, then reveal.' : (g.lc.caller === 0 ? 'You called Last Chance — the others take final turns.' : cur.name + ' takes a final turn.')) : (your ? (g.phase === 'choose' ? 'Draw two from the deck, or take the top of a discard pile.' : 'Play pairs from your hand, then end your turn.') : cur.name + ' is thinking…');
+      v.dirText = 'Play moves clockwise ↻';
+      v.lcOn = !!g.lc; v.lcText = g.lc ? 'LAST CHANCE — called by ' + g.players[g.lc.caller].name + '. Revealed hands are safe from stealing.' : '';
+      const avC = ['#f2c94c', '#7fb6d9', '#f0a48b', '#8fc7b0'];
+      v.opps = g.players.slice(1).map((p, ix) => { const i = ix + 1; return { name: p.name, init: p.name[0], av: avC[i], turn: g.turn === i, ring: g.turn === i ? '0 0 0 2px #f2c94c' : '0 0 0 1px rgba(247,241,227,.12)', total: p.total + ' pts', handN: '×' + p.hand.length, played: p.played.map(c => ({ card: c })), playedOn: p.played.length > 0, prot: p.prot, last: p.last || '—' }; });
+      v.deckN = g.deck.length; v.deckHas = g.deck.length > 0; v.deckEmptyF = g.deck.length === 0;
+      v.canDraw = your && g.phase === 'choose' && g.deck.length > 0;
+      v.deckAnim = v.canDraw && !S.reduced ? 'ftPulse 1.8s ease-in-out infinite' : 'none';
+      v.piles = g.piles.map((pl, i) => ({ label: 'Pile ' + (i ? 'B' : 'A'), top: pl[pl.length - 1], hasTop: pl.length > 0, empty: pl.length === 0, n: pl.length, rot: i ? 2 : -2, glowOn: your && g.phase === 'choose' && pl.length > 0 && !S.reduced, take: () => this.takePile(i) }));
+      const selCards = S.sel.map(i => me.hand[i]).filter(Boolean);
+      const pi2 = this.pairInfo(selCards);
+      v.canPair = your && g.phase === 'act' && pi2.ok; v.pairLabel = 'Play ' + (pi2.label || 'pair');
+      v.selReason = pi2.reason || ''; v.selReasonOn = !!pi2.reason && your && g.phase === 'act';
+      v.myScoreText = 'Your visible score: ' + myBr.cardScore + ' pts';
+      v.meProt = me.prot;
+      v.canEnd = your && g.phase === 'act';
+      v.endLabel = g.lc ? 'Reveal & finish' : 'End turn';
+      v.canStop = your && g.phase === 'act' && myBr.cardScore >= 7 && !g.lc;
+      const m = {}; me.hand.forEach(x => m[x.t] = (m[x.t] || 0) + 1);
+      const pairable = c => ['crab', 'boat', 'fish'].includes(c.t) ? m[c.t] >= 2 : (c.t === 'swimmer' ? (m.shark || 0) >= 1 : (c.t === 'shark' ? (m.swimmer || 0) >= 1 : false));
+      v.hand = me.hand.map((c, i) => ({ card: c, sel: S.sel.includes(i), glow: your && g.phase === 'act' && S.sel.length === 0 && pairable(c) && !S.reduced, click: () => this.tapCard(i), zoom: () => this.openInspect(c), aria: c.n + ', ' + c.color + (S.sel.includes(i) ? ', selected' : '') }));
+      v.handEmpty = me.hand.length === 0;
+      v.handJustify = me.hand.length * (v.handW - (mob ? -8 : 24)) < (window.innerWidth - 60) ? 'center' : 'flex-start';
+      v.myPlayed = me.played.map(c => ({ card: c })); v.myPlayedOn = me.played.length > 0;
+      v.logs = [...g.log].reverse().slice(0, 40).map(t => ({ t }));
+    }
+    const u = S.ui || {};
+    v.uiOn = !!S.ui;
+    v.uDraw = u.type === 'draw'; v.uA = u.a; v.uB = u.b; v.keepA = () => this.keep('a'); v.keepB = () => this.keep('b');
+    v.uDiscard = u.type === 'discard'; v.uOtherName = u.other ? u.other.n : '';
+    v.uPiles = g ? g.piles.map((pl, i) => ({ label: 'Pile ' + (i ? 'B' : 'A'), top: pl[pl.length - 1], hasTop: pl.length > 0, isEmpty: pl.length === 0, n: pl.length + ' cards', pick: () => this.placeDiscard(i), pick2: () => this.crabPick(i) })) : [];
+    v.uCrabPile = u.type === 'crabPile';
+    v.uCrabFan = u.type === 'crabFan';
+    v.uFan = v.uCrabFan && g ? g.piles[u.pile].map((c, idx) => ({ card: c, take: () => this.crabTake(idx) })) : [];
+    v.uFanLabel = v.uCrabFan ? 'Pile ' + (u.pile ? 'B' : 'A') + ' — take any one card' : '';
+    v.uSteal = u.type === 'steal';
+    v.uTargets = v.uSteal ? this.stealTargets().map(x => ({ name: x.p.name, n: x.p.hand.length + ' cards', pick: () => this.stealFrom(x.i) })) : [];
+    v.uBacks = u.type === 'backs';
+    v.uBackCards = v.uBacks && g ? g.players[u.target].hand.map(() => ({})) : [];
+    v.uTargetName = v.uBacks && g ? g.players[u.target].name : '';
+    v.stealConfirm = () => this.stealConfirm();
+    v.uEnd = u.type === 'end';
+    v.endInfo = v.uEnd && g ? 'You have ' + this.score(this.all(g.players[0])).cardScore + ' visible points — enough to call the round.' : '';
+    v.humanStop = () => { this.setState({ ui: null }); this.doStop(0); };
+    v.humanLC = () => this.doLC(0);
+    v.uScore = u.type === 'score'; v.scoreNote = u.note || '';
+    v.scoreRows = (u.res || []).map(r => ({ name: r.name, ptsT: '+' + r.pts + ' pts', totalT: 'Match total: ' + r.total + ' pts', bonusOn: r.bonusOn, bonusT: 'Color bonus: +' + r.bonus, items: r.items.map(it => ({ l: it.l, p: '+' + it.p })), noItems: r.items.length === 0 }));
+    v.scoreBtn = u.over ? 'See final results' : 'Start round ' + ((g ? g.round : 0) + 1);
+    v.scoreNext = () => this.scoreNext();
+    v.uVictory = u.type === 'victory'; v.winner = (u.winner || '') + ' wins!'; v.vMermaid = !!u.mermaid;
+    v.standings = u.standings || []; v.vHist = u.hist || []; v.vHeads = u.heads || '';
+    v.rematch = () => this.rematch();
+    return v;
+  }
+}
+</script>
+</body>
+</html>
