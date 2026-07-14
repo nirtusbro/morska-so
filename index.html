@@ -55,7 +55,7 @@ input{font:inherit}
 const COLORS=['blue','coral','green','plum'];
 const DEFS=[
  {t:'crab',n:'Tidepool Crab',count:9,kind:'pair',eff:'Play a pair: look through either discard pile and take any card from it.'},
- {t:'boat',n:'Paper Skiff',count:8,kind:'pair',eff:'Play a pair: take another full turn right after this one.'},
+ {t:'boat',n:'Paper Skiff',count:8,kind:'pair',eff:'Play a pair: immediately take another turn — draw or take a card and keep playing.'},
  {t:'fish',n:'Ribbon Fish',count:7,kind:'pair',eff:'Play a pair: draw the top card of the deck into your hand.'},
  {t:'swimmer',n:'Wave Swimmer',count:5,kind:'pair',eff:'Play with a Shark: steal a random card from your opponent.'},
  {t:'shark',n:'Paper Shark',count:5,kind:'pair',eff:'Play with a Swimmer: steal a random card from your opponent.'},
@@ -194,7 +194,7 @@ function pairInfo(cards){
 function startGame(seed,names){
  APP.rng=mulberry32(seed);APP.names=names;
  APP.g={players:names.map(n=>({name:n,hand:[],played:[],total:0,revealed:false,prot:false,last:''})),
-  deck:[],piles:[[],[]],turn:0,round:0,phase:'choose',extra:0,lc:null,awaitA:null,
+  deck:[],piles:[[],[]],turn:0,round:0,phase:'choose',lc:null,awaitA:null,
   log:[],target:TARGET,over:false,history:[],score:null,victory:null};
  APP.screen='table';APP.sel=[];APP.ui=null;APP.logOpen=false;
  newRound();
@@ -203,7 +203,7 @@ function newRound(){
  const g=APP.g;g.round++;
  g.deck=buildDeck(APP.rng);g.piles=[[g.deck.pop()],[g.deck.pop()]];
  g.players.forEach(p=>{p.hand=[];p.played=[];p.revealed=false;p.prot=false;p.last=''});
- g.extra=0;g.lc=null;g.awaitA=null;g.score=null;g.turn=(g.round-1)%2;g.phase='choose';
+ g.lc=null;g.awaitA=null;g.score=null;g.turn=(g.round-1)%2;g.phase='choose';
  glog('— Round '+g.round+' begins —');
  APP.sel=[];APP.ui=null;
  render();
@@ -233,7 +233,6 @@ function endTurn(){
   g.turn=g.lc.queue.shift();startTurn();return;
  }
  if(g.deck.length===0){glog('The deck is empty — the round ends.');roundEnd('deck');return}
- if(g.extra>0){g.extra--;glog(p.name+' takes an extra turn (Boats).');toast(g.turn===APP.myIdx?'Your extra turn starts now!':p.name+' takes an extra turn.');startTurn();return}
  g.turn=1-g.turn;startTurn();
 }
 function doLC(ci){
@@ -315,7 +314,10 @@ function apply(a,from){
   if(pi.kind==='crab'&&g.piles[0].length===0&&g.piles[1].length===0)return;
   [...idx].reverse().forEach(i=>me.hand.splice(i,1));me.played.push(...cards);
   if(from===APP.myIdx)APP.sel=[];blip();
-  if(pi.kind==='boat'){g.extra++;me.last='played a Boat pair';glog(me.name+' played Boats — an extra turn is banked.');if(from===APP.myIdx)toast('Extra turn earned! It begins when you end this one.')}
+  if(pi.kind==='boat'){me.last='played a Boat pair';
+   if(g.lc)glog(me.name+' played Boats — no extra turns during Last Chance.');
+   else if(g.deck.length===0)glog(me.name+' played Boats, but the deck is empty — the round ends after this turn.');
+   else{g.phase='choose';glog(me.name+' played Boats and takes another turn!');toast(from===APP.myIdx?'Boats! Take another card and keep going.':me.name+' plays again (Boats).')}}
   else if(pi.kind==='fish'){me.last='played a Fish pair';
    if(g.deck.length===0){glog(me.name+' played Fish, but the deck is empty.')}
    else{const c=g.deck.pop();me.hand.push(c);glog(me.name+' played Fish and drew from the deck.');if(from===APP.myIdx)toast('You drew '+c.n+'.')}
