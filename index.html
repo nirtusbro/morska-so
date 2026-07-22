@@ -342,8 +342,9 @@ function apply(a,from){
   [...idx].reverse().forEach(i=>me.hand.splice(i,1));me.played.push(...cards);
   if(from===APP.myIdx)APP.sel=[];blip();
   if(pi.kind==='boat'){me.last='played a Boat pair';
-   if(g.lc)glog(me.name+' played Boats — no extra turns during Last Chance.');
-   else if(g.deck.length===0)glog(me.name+' played Boats, but the deck is empty — the round ends after this turn.');
+   /* Boats grant an extra turn during Last Chance too (per the rules) — the final turn
+      just keeps going until the deck runs dry or the player reveals. */
+   if(g.deck.length===0)glog(me.name+' played Boats, but the deck is empty — the round ends after this turn.');
    else{g.phase='choose';glog(me.name+' played Boats and takes another turn!');toast(from===APP.myIdx?'Boats! Take another card and keep going.':me.name+' plays again (Boats).')}}
   else if(pi.kind==='fish'){me.last='played a Fish pair';
    if(g.deck.length===0){glog(me.name+' played Fish, but the deck is empty.')}
@@ -688,8 +689,13 @@ function tableHTML(){
  /* action bar */
  const selCards=APP.sel.map(i=>me.hand[i]).filter(Boolean);
  const pi2=pairInfo(selCards);
- const canPair=canAct&&pi2.ok;
- const selReason=(canAct&&pi2.reason)?pi2.reason:'';
+ /* a pair can be a legal shape but still have nothing to act on — surface why, instead of
+    showing a Play button that silently does nothing (the same guards apply() enforces). */
+ let blocked='';
+ if(pi2.ok&&pi2.kind==='steal'){const t=opp;blocked=t.prot?'Their hand is revealed and safe — no stealing during Last Chance.':(t.hand.length===0?'Your opponent has no cards to steal.':'')}
+ else if(pi2.ok&&pi2.kind==='crab'&&g.piles[0].length===0&&g.piles[1].length===0)blocked='Both discard piles are empty — nothing to dig for.';
+ const canPair=canAct&&pi2.ok&&!blocked;
+ const selReason=(canAct&&(pi2.reason||blocked))||'';
  const canStop=canAct&&myBr.cardScore>=7&&!g.lc;
  const actions=`<div style="flex:none;padding:6px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center">
   <div style="font-weight:800;font-size:15px;color:#f2c94c">Your visible score: ${myBr.cardScore} pts · Total ${me.total}</div>
