@@ -142,9 +142,19 @@ const PREFIX='folded-tides-v1-';
    between two ordinary home routers, but it cannot punch through symmetric NAT or mobile
    CGNAT: that is the "only works on the same wifi" case. Put relay credentials in TURN
    below to cover it — ICE simply ignores servers it cannot reach. */
-const TURN=[]; // e.g. {urls:'turn:your.host:3478',username:'…',credential:'…'}
+/* Metered.ca relay (free tier). These credentials ship in the page source — that is
+   unavoidable for a single static file with no backend. Rotate/revoke them from the
+   Metered dashboard if the quota gets abused. Port 443 (incl. TURNS/TLS) is listed so
+   we can relay out of networks that only allow HTTPS-looking traffic. */
+const TURN_USER='5e4d8aa62a0c79421d101b5b', TURN_CRED='XrJeFyYiEs5tp1jN';
+const TURN=[
+ {urls:'turn:global.relay.metered.ca:80',username:TURN_USER,credential:TURN_CRED},
+ {urls:'turn:global.relay.metered.ca:80?transport=tcp',username:TURN_USER,credential:TURN_CRED},
+ {urls:'turn:global.relay.metered.ca:443',username:TURN_USER,credential:TURN_CRED},
+ {urls:'turns:global.relay.metered.ca:443?transport=tcp',username:TURN_USER,credential:TURN_CRED}
+];
 const PEER_OPTS={config:{iceServers:[
- {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+ {urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478','stun:stun.relay.metered.ca:80']},
  ...TURN
 ]}};
 
