@@ -137,6 +137,16 @@ const APP={
 };
 let peer=null, conn=null;
 const PREFIX='folded-tides-v1-';
+/* PeerJS 1.5 ships default TURN servers at *.turn.peerjs.com, but those hosts no longer
+   resolve — so out of the box we are STUN-only. STUN is enough on one LAN, and usually
+   between two ordinary home routers, but it cannot punch through symmetric NAT or mobile
+   CGNAT: that is the "only works on the same wifi" case. Put relay credentials in TURN
+   below to cover it — ICE simply ignores servers it cannot reach. */
+const TURN=[]; // e.g. {urls:'turn:your.host:3478',username:'…',credential:'…'}
+const PEER_OPTS={config:{iceServers:[
+ {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+ ...TURN
+]}};
 
 /* ===================== helpers ===================== */
 function toast(m){
@@ -404,9 +414,10 @@ function saveName(){
  if(el){APP.name=el.value.trim().slice(0,16)||'Player';localStorage.setItem('ft-name',APP.name)}
  if(!APP.name)APP.name='Player';
 }
+let hostLiveCode=null; // the room code the signalling server has actually accepted
 function clearResume(){try{localStorage.removeItem('ft-room');localStorage.removeItem('ft-role')}catch(e){}}
 function teardown(msg){
- APP.reconn=false;stopReconnect();
+ APP.reconn=false;stopReconnect();hostLiveCode=null;
  try{if(conn)conn.close()}catch(e){}
  try{if(peer)peer.destroy()}catch(e){}
  conn=null;peer=null;
@@ -442,7 +453,7 @@ function guestReconnect(){
  const attempt=()=>{
   if(!APP.reconn||APP.role!=='guest'||(conn&&conn.open)){stopReconnect();return}
   if(!peer||peer.destroyed){
-   peer=new Peer();
+   peer=new Peer(PEER_OPTS);
    peer.on('open',()=>connectToHost());
    peer.on('error',()=>{});
    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
@@ -458,7 +469,14 @@ function connectToHost(){
  try{
   const c=peer.connect(PREFIX+APP.roomCode,{reliable:true});
   conn=c;wire(c);
-  c.on('open',()=>{APP.lobbyStatus='Connected — introducing yourself…';sendHello();render()});
+  /* the host answered but the media path never came up — almost always NAT traversal */
+  const slow=setTimeout(()=>{
+   if(conn===c&&!c.open&&!APP.reconn){
+    APP.lobbyStatus='Found the room, but the direct connection isn’t coming up. This happens when one of you is on mobile data or a restrictive network.';
+    render();
+   }
+  },12000);
+  c.on('open',()=>{clearTimeout(slow);APP.lobbyStatus='Connected — introducing yourself…';sendHello();render()});
  }catch(e){}
 }
 function onMsg(m){
@@ -489,8 +507,8 @@ function hostRoom(reuse){
  saveName();
  APP.role='host';APP.myIdx=0;APP.roomCode=reuse||makeCode();APP.copied=false;
  APP.screen='lobby';APP.lobbyStatus='Opening room…';render();
- peer=new Peer(PREFIX+APP.roomCode);
- peer.on('open',()=>{APP.lobbyStatus=reuse?'Room reopened — waiting for your friend to rejoin…':'Share the code — waiting for your friend…';render()});
+ peer=new Peer(PREFIX+APP.roomCode,PEER_OPTS);
+ peer.on('open',()=>{hostLiveCode=APP.roomCode;APP.lobbyStatus=reuse?'Room reopened — waiting for your friend to rejoin…':'Share the code — waiting for your friend…';render()});
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
  peer.on('connection',c=>{
   /* always adopt the newest connection — a dropped one can linger with open:true */
@@ -502,7 +520,12 @@ function hostRoom(reuse){
  peer.on('error',e=>{
   if(e.type==='unavailable-id'){
    try{peer.destroy()}catch(x){}
-   if(reuse){APP.lobbyStatus='The room ID is still held by your old session — retrying in a few seconds…';render();setTimeout(()=>{if(APP.role==='host')hostRoom(reuse)},4000)}
+   /* Only reroll a code that was never live. Once the room has opened, the friend is
+      already holding this code — a later unavailable-id (the signalling socket dropped
+      and peer.reconnect() raced our own stale registration) must retry the same code,
+      never silently move the room somewhere else. */
+   const code=reuse||(hostLiveCode===APP.roomCode?APP.roomCode:null);
+   if(code){APP.lobbyStatus='The room ID is still held by your old session — retrying in a few seconds…';render();setTimeout(()=>{if(APP.role==='host')hostRoom(code)},4000)}
    else{APP.roomCode=makeCode();setTimeout(()=>hostRoom(),50)}
    return;
   }
@@ -515,7 +538,7 @@ function joinRoom(code){
  if(!code){APP.joinErr='Enter the room code your friend shared.';render();return}
  APP.role='guest';APP.myIdx=1;APP.roomCode=code;APP.joinErr='';
  APP.screen='lobby';APP.lobbyStatus='Connecting to room '+code+'…';render();
- peer=new Peer();
+ peer=new Peer(PEER_OPTS);
  peer.on('open',()=>connectToHost());
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
  peer.on('error',e=>{
