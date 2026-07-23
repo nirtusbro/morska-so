@@ -41,6 +41,11 @@ input{font:inherit}
 .emptypile{aspect-ratio:63/88;border:2px dashed rgba(247,241,227,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(247,241,227,.5);text-align:center;padding:6px}
 @keyframes ftPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,0),0 .25em .6em rgba(8,14,28,.35)}50%{box-shadow:0 0 0 .3em rgba(242,201,76,.6),0 .25em .6em rgba(8,14,28,.35)}}
 @keyframes ftIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes ftCardIn{0%{opacity:0;transform:translateY(50px) scale(.6) rotate(-8deg)}55%{opacity:1;transform:translateY(-8px) scale(1.05) rotate(2deg)}100%{opacity:1;transform:none}}
+@keyframes ftKick{0%{transform:scale(1)}30%{transform:scale(.9)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes ftBadgePulse{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,.7)}50%{box-shadow:0 0 0 6px rgba(242,201,76,0)}}
+@keyframes ftTurnGlow{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}50%{box-shadow:0 0 14px 2px rgba(242,201,76,.55)}}
+.flycard{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;will-change:transform,opacity}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 ::-webkit-scrollbar{height:8px;width:8px}
 ::-webkit-scrollbar-thumb{background:rgba(247,241,227,.25);border-radius:4px}
@@ -49,6 +54,7 @@ input{font:inherit}
 <body>
 <div id="app"></div>
 <div id="toasts" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none"></div>
+<div id="flies" style="position:fixed;inset:0;z-index:9999;pointer-events:none"></div>
 <script>
 'use strict';
 /* ===================== game data ===================== */
@@ -133,7 +139,8 @@ const APP={
  joinErr:'', lobbyStatus:'',
  role:null, myIdx:0, roomCode:'', copied:false, oppName:'', connected:false,
  g:null, rng:null, names:null, reconn:false, acts:0, rngSeed:0, rngN:0,
- sel:[], ui:null, inspect:null, logOpen:false, sound:false, showRules:false, ruleTab:0
+ sel:[], ui:null, inspect:null, logOpen:false, sound:false, showRules:false, ruleTab:0,
+ enterId:null, deckKick:false, pileKick:null, oppFlash:false
 };
 let peer=null, conn=null;
 const PREFIX='folded-tides-v1-';
@@ -179,6 +186,44 @@ function blip(){
 }
 function glog(t){if(APP.g)APP.g.log.push(t)}
 function allCards(p){return [...p.hand,...p.played]}
+
+/* ===================== animation layer =====================
+   Presentational only — never touches game state, so it stays out of the lockstep
+   engine's determinism. Flying cards live in the persistent #flies layer, which
+   render() never rewrites, so an in-flight card survives the innerHTML redraw. */
+function reducedMotion(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)}
+function flyCard(o){
+ if(reducedMotion())return;
+ const from=document.getElementById(o.fromId),to=document.getElementById(o.toId),layer=document.getElementById('flies');
+ if(!from||!to||!layer)return;
+ const fr=from.getBoundingClientRect(),tr=to.getBoundingClientRect();
+ /* endpoints may be zero-size marker divs (e.g. the played-pile anchors) — their
+    left/top are still valid, so only bail when an element is truly absent/detached */
+ if(!fr.width&&!fr.height&&!fr.left&&!fr.top)return;
+ const w=Math.min(60,Math.max(36,fr.width||40)),h=w*1.4;
+ const x=fr.left+fr.width/2-w/2,y=fr.top+fr.height/2-h/2;
+ const tx=(tr.left+tr.width/2)-(fr.left+fr.width/2),ty=(tr.top+tr.height/2)-(fr.top+fr.height/2);
+ const el=document.createElement('div');
+ el.className='flycard';
+ el.style.cssText='position:fixed;left:0;top:0;width:'+w+'px;height:'+h+'px;transform:translate('+x+'px,'+y+'px)';
+ el.innerHTML=cardHTML(o.card||null,w,{back:!!o.back});
+ layer.appendChild(el);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  el.style.transition='transform .42s cubic-bezier(.3,.6,.3,1),opacity .3s ease .1s';
+  el.style.transform='translate('+(x+tx)+'px,'+(y+ty)+'px) rotate('+(tx>=0?8:-8)+'deg) scale(.82)';
+ }));
+ setTimeout(()=>{el.style.opacity='0'},340);
+ setTimeout(()=>{el.remove()},480);
+}
+/* one-shot flags cleared after their keyframe finishes; a trailing render() repaints
+   the element back to its resting style */
+function flashEnter(id){APP.enterId=id;clearTimeout(flashEnter._t);flashEnter._t=setTimeout(()=>{if(APP.enterId===id){APP.enterId=null;if(APP.screen==='table')render()}},480)}
+function kickDeck(){if(reducedMotion())return;APP.deckKick=true;clearTimeout(kickDeck._t);kickDeck._t=setTimeout(()=>{APP.deckKick=false;if(APP.screen==='table')render()},260)}
+function kickPile(i){if(reducedMotion())return;APP.pileKick=i;clearTimeout(kickPile._t);kickPile._t=setTimeout(()=>{APP.pileKick=null;if(APP.screen==='table')render()},260)}
+function flashOpp(){if(reducedMotion())return;APP.oppFlash=true;clearTimeout(flashOpp._t);flashOpp._t=setTimeout(()=>{APP.oppFlash=false;if(APP.screen==='table')render()},700)}
+/* element ids used as fly endpoints, resolved from the actor's point of view */
+function handAnchor(from){return from===APP.myIdx?'ftHand':'ftOpp'}
+function playedAnchor(from){return from===APP.myIdx?'ftMyPlayed':'ftOppPlayed'}
 
 function buildDeck(rng){
  let id=0;const deck=[];
@@ -307,27 +352,42 @@ function apply(a,from){
  switch(a.t){
  case 'draw':{
   if(!myTurn||g.phase!=='choose'||aw||g.deck.length===0)return;
+  kickDeck();
   const c1=g.deck.pop(),c2=g.deck.pop();blip();
-  if(!c2){me.hand.push(c1);me.last='drew the last deck card';g.phase='act';glog(me.name+' drew the last deck card.');if(from===APP.myIdx)toast('Only one card remained — it goes straight to your hand.');mermaidCheck(from);break}
+  if(!c2){
+   flyCard({fromId:'ftDeck',toId:handAnchor(from),card:from===APP.myIdx?c1:null,back:from!==APP.myIdx});
+   me.hand.push(c1);me.last='drew the last deck card';g.phase='act';glog(me.name+' drew the last deck card.');
+   if(from===APP.myIdx){flashEnter(c1.id);toast('Only one card remained — it goes straight to your hand.')}else flashOpp();
+   mermaidCheck(from);break}
   g.awaitA={type:'keep',actor:from,a:c1,b:c2};
   break}
  case 'keep':{
   if(!aw||aw.type!=='keep'||aw.actor!==from)return;
   const kept=a.which==='a'?aw.a:aw.b,other=a.which==='a'?aw.b:aw.a;
+  const meSide=from===APP.myIdx;
+  flyCard({fromId:meSide?('ftKeep'+a.which):'ftDeck',toId:handAnchor(from),card:meSide?kept:null,back:!meSide});
   me.hand.push(kept);me.last='drew from the deck';blip();
+  if(meSide)flashEnter(kept.id);else flashOpp();
   const ei=g.piles.findIndex(pl=>pl.length===0);
-  if(ei>=0){g.piles[ei].push(other);g.awaitA=null;g.phase='act';glog(me.name+' drew two and kept one; the discard refilled the empty pile '+(ei?'B':'A')+'.');mermaidCheck(from);break}
+  if(ei>=0){
+   flyCard({fromId:meSide?('ftKeep'+(a.which==='a'?'b':'a')):'ftDeck',toId:'ftPile'+ei,card:other});
+   g.piles[ei].push(other);kickPile(ei);g.awaitA=null;g.phase='act';glog(me.name+' drew two and kept one; the discard refilled the empty pile '+(ei?'B':'A')+'.');mermaidCheck(from);break}
   g.awaitA={type:'discard',actor:from,other};
   break}
  case 'discard':{
   if(!aw||aw.type!=='discard'||aw.actor!==from)return;
-  g.piles[a.pile].push(aw.other);g.awaitA=null;g.phase='act';
+  flyCard({fromId:from===APP.myIdx?'ftDiscardCard':'ftDeck',toId:'ftPile'+a.pile,card:aw.other});
+  g.piles[a.pile].push(aw.other);kickPile(a.pile);g.awaitA=null;g.phase='act';
   glog(me.name+' drew from the deck and discarded to pile '+(a.pile?'B':'A')+'.');
   mermaidCheck(from);
   break}
  case 'take':{
   if(!myTurn||g.phase!=='choose'||aw||g.piles[a.pile].length===0)return;
-  const c=g.piles[a.pile].pop();me.hand.push(c);g.phase='act';me.last='took from pile '+(a.pile?'B':'A');blip();
+  const meSide=from===APP.myIdx;
+  const c=g.piles[a.pile].pop();
+  flyCard({fromId:'ftPile'+a.pile,toId:handAnchor(from),card:meSide?c:null,back:!meSide});
+  kickPile(a.pile);me.hand.push(c);g.phase='act';me.last='took from pile '+(a.pile?'B':'A');blip();
+  if(meSide)flashEnter(c.id);else flashOpp();
   glog(me.name+' took '+c.n+' from pile '+(a.pile?'B':'A')+'.');
   mermaidCheck(from);
   break}
@@ -339,6 +399,8 @@ function apply(a,from){
   const pi=pairInfo(cards);if(!pi.ok)return;
   if(pi.kind==='steal'){const t=g.players[1-from];if(t.hand.length===0||t.prot)return}
   if(pi.kind==='crab'&&g.piles[0].length===0&&g.piles[1].length===0)return;
+  if(from===APP.myIdx)idx.forEach(i=>flyCard({fromId:'ftCard'+i,toId:'ftMyPlayed',card:me.hand[i]}));
+  else cards.forEach(()=>flyCard({fromId:'ftOpp',toId:'ftOppPlayed',back:true}));
   [...idx].reverse().forEach(i=>me.hand.splice(i,1));me.played.push(...cards);
   if(from===APP.myIdx)APP.sel=[];blip();
   if(pi.kind==='boat'){me.last='played a Boat pair';
@@ -348,7 +410,7 @@ function apply(a,from){
    else{g.phase='choose';glog(me.name+' played Boats and takes another turn!');toast(from===APP.myIdx?'Boats! Take another card and keep going.':me.name+' plays again (Boats).')}}
   else if(pi.kind==='fish'){me.last='played a Fish pair';
    if(g.deck.length===0){glog(me.name+' played Fish, but the deck is empty.')}
-   else{const c=g.deck.pop();me.hand.push(c);glog(me.name+' played Fish and drew from the deck.');if(from===APP.myIdx)toast('You drew '+c.n+'.')}
+   else{const c=g.deck.pop();kickDeck();flyCard({fromId:'ftDeck',toId:handAnchor(from),card:from===APP.myIdx?c:null,back:from!==APP.myIdx});me.hand.push(c);if(from===APP.myIdx)flashEnter(c.id);else flashOpp();glog(me.name+' played Fish and drew from the deck.');if(from===APP.myIdx)toast('You drew '+c.n+'.')}
    mermaidCheck(from)}
   else if(pi.kind==='crab'){me.last='played a Crab pair';
    const wc=[0,1].filter(x=>g.piles[x].length>0);
@@ -362,8 +424,11 @@ function apply(a,from){
   break}
  case 'crabTake':{
   if(!aw||aw.type!=='crabFan'||aw.actor!==from)return;
+  const meSide=from===APP.myIdx;
   const c=g.piles[aw.pile].splice(a.idx,1)[0];if(!c)return;
-  me.hand.push(c);g.awaitA=null;
+  flyCard({fromId:'ftPile'+aw.pile,toId:handAnchor(from),card:meSide?c:null,back:!meSide});
+  kickPile(aw.pile);me.hand.push(c);g.awaitA=null;
+  if(meSide)flashEnter(c.id);else flashOpp();
   glog(me.name+' took a hidden card from pile '+(aw.pile?'B':'A')+' with their Crabs.');
   if(from===APP.myIdx)toast('You took '+c.n+'.');
   mermaidCheck(from);
@@ -373,6 +438,9 @@ function apply(a,from){
   const t=g.players[1-from];
   if(t.hand.length===0){g.awaitA=null;break}
   const c=t.hand.splice(Math.floor(APP.rng()*t.hand.length),1)[0];
+  const meSide=from===APP.myIdx;
+  flyCard({fromId:meSide?'ftOpp':'ftHand',toId:meSide?'ftHand':'ftOpp',card:meSide?c:null,back:!meSide});
+  if(meSide)flashEnter(c.id);else flashOpp();
   me.hand.push(c);g.awaitA=null;
   glog(me.name+' stole a card from '+t.name+'.');
   if(from===APP.myIdx)toast('You stole '+c.n+'.');
@@ -659,32 +727,37 @@ function tableHTML(){
  /* opponent strip */
  const oppTurn=g.turn===(1-m)&&!g.over;
  const oppPlayed=opp.played.map(c=>cardHTML(c,S.oppW)).join('');
+ const oppRing=oppTurn?'0 0 0 2px #f2c94c':'0 0 0 1px rgba(247,241,227,.12)';
+ const oppAnim=APP.oppFlash?'ftKick .5s ease':(oppTurn?'ftTurnGlow 2.2s ease-in-out infinite':'none');
  const oppHTML=`<div style="display:flex;gap:${S.mob?'6px':'10px'};padding:6px 14px;flex:none">
-  <div style="flex:1;min-width:${S.mob?'0':'200px'};background:rgba(247,241,227,.06);border-radius:14px;padding:${S.mob?'7px 10px':'10px 12px'};box-shadow:${oppTurn?'0 0 0 2px #f2c94c':'0 0 0 1px rgba(247,241,227,.12)'}">
+  <div id="ftOpp" style="flex:1;min-width:${S.mob?'0':'200px'};background:rgba(247,241,227,.06);border-radius:14px;padding:${S.mob?'7px 10px':'10px 12px'};box-shadow:${oppRing};animation:${oppAnim}">
    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
     <div style="width:32px;height:32px;border-radius:50%;background:#7fb6d9;color:#22335a;display:flex;align-items:center;justify-content:center;font-weight:800">${esc(opp.name[0]||'?')}</div>
     <div style="font-weight:800">${esc(opp.name)}</div>
     <div style="width:8px;height:8px;border-radius:50%;background:${APP.connected?'#5aa88a':'#e8734a'}" title="${APP.connected?'connected':'disconnected'}"></div>
-    ${oppTurn?'<div style="font-size:11px;font-weight:800;background:#f2c94c;color:#22335a;border-radius:999px;padding:2px 9px">TURN</div>':''}
+    ${oppTurn?'<div style="font-size:11px;font-weight:800;background:#f2c94c;color:#22335a;border-radius:999px;padding:2px 9px;animation:ftBadgePulse 1.6s ease-in-out infinite">TURN</div>':''}
     ${opp.prot?'<div style="font-size:11px;font-weight:800;border:1px solid #5aa88a;color:#5aa88a;border-radius:999px;padding:2px 9px">SAFE</div>':''}
     <div style="margin-left:auto;font-weight:800;color:#f2c94c">${opp.total} pts</div>
    </div>
    <div style="display:flex;align-items:center;gap:8px;margin-top:${S.mob?'5px':'8px'};min-height:0">
     ${cardHTML(null,S.oppW,{back:true})}<div style="font-weight:800;font-size:14px">×${opp.hand.length}</div>
+    <div id="ftOppPlayed" style="width:0;height:0"></div>
     ${opp.played.length?`<div style="display:flex;gap:4px;margin-left:8px;overflow-x:auto">${oppPlayed}</div>`:''}
    </div>
    ${S.mob?'':`<div style="font-size:12px;color:rgba(247,241,227,.6);margin-top:6px;font-style:italic">${esc(opp.last||'—')}</div>`}
   </div></div>`;
  /* center */
+ const deckAnim=APP.deckKick?'ftKick .26s ease':(canChoose?'ftPulse 1.8s ease-in-out infinite':'none');
  const deckBtn=g.deck.length>0
-  ?`<button data-a="draw" aria-label="Draw two cards from the deck" class="cardbtn" style="animation:${canChoose?'ftPulse 1.8s ease-in-out infinite':'none'};border-radius:10px">${cardHTML(null,S.deckW,{back:true})}</button>`
+  ?`<button data-a="draw" aria-label="Draw two cards from the deck" class="cardbtn" style="animation:${deckAnim};border-radius:10px">${cardHTML(null,S.deckW,{back:true})}</button>`
   :`<div class="emptypile" style="width:${S.deckW}px">Deck empty</div>`;
  const pilesHTML=[0,1].map(i=>{
   const pl=g.piles[i];
+  const kick=APP.pileKick===i?';animation:ftKick .26s ease':'';
   const top=pl.length
-   ?`<button data-a="take" data-g='{"p":${i}}' aria-label="Take the top card of pile ${i?'B':'A'}" class="cardbtn" style="transform:rotate(${i?2:-2}deg)">${cardHTML(pl[pl.length-1],S.pileW,{glow:canChoose})}</button>`
-   :`<div class="emptypile" style="width:${S.pileW}px">Empty — next discard lands here</div>`;
-  return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${top}<div style="font-size:13px;font-weight:800;color:rgba(247,241,227,.75)">Pile ${i?'B':'A'} · ${pl.length}</div></div>`;
+   ?`<button data-a="take" data-g='{"p":${i}}' aria-label="Take the top card of pile ${i?'B':'A'}" class="cardbtn" style="transform:rotate(${i?2:-2}deg)${kick}">${cardHTML(pl[pl.length-1],S.pileW,{glow:canChoose})}</button>`
+   :`<div class="emptypile" style="width:${S.pileW}px${kick}">Empty — next discard lands here</div>`;
+  return `<div id="ftPile${i}" style="display:flex;flex-direction:column;align-items:center;gap:6px">${top}<div style="font-size:13px;font-weight:800;color:rgba(247,241,227,.75)">Pile ${i?'B':'A'} · ${pl.length}</div></div>`;
  }).join('');
  /* action bar */
  const selCards=APP.sel.map(i=>me.hand[i]).filter(Boolean);
@@ -706,19 +779,21 @@ function tableHTML(){
   ${canAct?`<button data-a="endTurn" class="btn ghost" style="padding:11px 20px;font-size:15px;font-weight:800">${g.lc?'Reveal & finish':'End turn'}</button>`:''}
  </div>`;
  /* my played + hand */
- const myPlayed=me.played.length?`<div style="flex:none;display:flex;gap:6px;justify-content:${S.mob?'flex-start':'center'};padding:0 14px 4px;align-items:center;overflow-x:auto">
-  <div style="font-size:12px;font-weight:800;color:rgba(247,241,227,.55);flex:none">Your played pairs:</div>${me.played.map(c=>cardHTML(c,S.oppW)).join('')}</div>`:'';
+ const myPlayed=`<div id="ftMyPlayed" style="width:0;height:0"></div>`+(me.played.length?`<div style="flex:none;display:flex;gap:6px;justify-content:${S.mob?'flex-start':'center'};padding:0 14px 4px;align-items:center;overflow-x:auto">
+  <div style="font-size:12px;font-weight:800;color:rgba(247,241,227,.55);flex:none">Your played pairs:</div>${me.played.map(c=>cardHTML(c,S.oppW)).join('')}</div>`:'');
  const mHand={};me.hand.forEach(x=>mHand[x.t]=(mHand[x.t]||0)+1);
  const pairable=c=>['crab','boat','fish'].includes(c.t)?mHand[c.t]>=2:(c.t==='swimmer'?(mHand.shark||0)>=1:(c.t==='shark'?(mHand.swimmer||0)>=1:false));
  const overlap=S.mob?'0px':'-24px';
  const handCards=me.hand.map((c,i)=>{
   const sel=APP.sel.includes(i);
-  return `<button data-a="card" data-g='{"i":${i}}' aria-label="${esc(c.n)}, ${esc(c.color)}${sel?', selected':''}" class="cardbtn" style="margin-left:${i===0?'0':overlap}">
+  const enter=APP.enterId===c.id?';animation:ftCardIn .46s cubic-bezier(.22,1,.36,1) both':'';
+  return `<button id="ftCard${i}" data-a="card" data-g='{"i":${i}}' aria-label="${esc(c.n)}, ${esc(c.color)}${sel?', selected':''}" class="cardbtn" style="margin-left:${i===0?'0':overlap}${enter}">
    ${cardHTML(c,S.handW,{sel,glow:canAct&&APP.sel.length===0&&pairable(c)})}
    ${sel?`<span data-a="inspect" data-g='{"i":${i}}' role="button" aria-label="Inspect card" style="position:absolute;top:-16px;right:-4px;width:26px;height:26px;border-radius:50%;background:#f2c94c;color:#22335a;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.4)">i</span>`:''}
   </button>`;
  }).join('');
- const handRow=`<div style="flex:none;display:flex;overflow-x:auto;gap:${S.mob?'8px':'0'};padding:${S.mob?'12px 12px 10px':'18px 16px 14px'};padding-left:${S.mob?'12px':'40px'};justify-content:${me.hand.length*(S.handW-(S.mob?-8:24))<(window.innerWidth-60)?'center':'flex-start'}">
+ const handGlow=your?'inset 0 0 0 2px rgba(242,201,76,.4)':'inset 0 0 0 0 rgba(242,201,76,0)';
+ const handRow=`<div id="ftHand" style="flex:none;display:flex;overflow-x:auto;gap:${S.mob?'8px':'0'};padding:${S.mob?'12px 12px 10px':'18px 16px 14px'};padding-left:${S.mob?'12px':'40px'};justify-content:${me.hand.length*(S.handW-(S.mob?-8:24))<(window.innerWidth-60)?'center':'flex-start'};box-shadow:${handGlow};border-radius:16px 16px 0 0;transition:box-shadow .3s ease">
   ${handCards||'<div style="font-size:14px;color:rgba(247,241,227,.5);padding:20px">Your hand is empty — take a card to begin.</div>'}</div>`;
  const logPanel=APP.logOpen?`<div style="position:fixed;right:10px;top:56px;bottom:10px;width:min(300px,80vw);background:rgba(22,34,58,.97);border:1px solid rgba(247,241,227,.2);border-radius:14px;padding:14px;overflow:auto;z-index:60">
   <div class="brico" style="font-weight:800;margin-bottom:8px">Turn history</div>
@@ -727,6 +802,7 @@ function tableHTML(){
   <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap">
    <div class="brico" style="font-weight:800;font-size:18px">Folded Tides</div>
    <div style="font-size:13px;color:rgba(247,241,227,.65)">Round ${g.round} · First to ${g.target} pts · Room FT-${esc(APP.roomCode)}</div>
+   ${your?'<div style="font-size:12px;font-weight:800;background:#f2c94c;color:#22335a;border-radius:999px;padding:5px 14px;animation:ftBadgePulse 1.6s ease-in-out infinite">● Your turn</div>':''}
    <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
     <button data-a="rules" class="sm">Rules</button>
     <button data-a="log" class="sm">${APP.logOpen?'Hide log':'Log'}</button>
@@ -739,9 +815,11 @@ function tableHTML(){
   <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column">
   ${oppHTML}
   <div style="flex:1 0 auto;display:flex;align-items:center;align-content:center;justify-content:center;gap:${S.mob?'12px':'clamp(14px,4vw,40px)'};padding:8px 14px;flex-wrap:wrap;min-height:0;overflow:${S.mob?'visible':'auto'}">
-   <div style="display:flex;flex-direction:column;align-items:center;gap:6px">${deckBtn}<div style="font-size:13px;font-weight:800;color:rgba(247,241,227,.75)">Deck · ${g.deck.length}</div></div>
+   <div id="ftDeck" style="display:flex;flex-direction:column;align-items:center;gap:6px">${deckBtn}<div style="font-size:13px;font-weight:800;color:rgba(247,241,227,.75)">Deck · ${g.deck.length}</div></div>
    <div style="text-align:center;order:${S.mob?'-1':'0'};width:${S.mob?'100%':'auto'}">
-    <div class="brico" style="font-weight:800;font-size:clamp(18px,3vw,26px);color:${your?'#f2c94c':'#f7f1e3'}">${your?'Your turn':esc(g.players[g.turn].name)+'’s turn'}</div>
+    <div style="display:inline-block;padding:6px 20px;border-radius:999px;background:${your?'rgba(242,201,76,.16)':'transparent'};animation:${your?'ftTurnGlow 2.2s ease-in-out infinite':'none'}">
+     <div class="brico" style="font-weight:800;font-size:clamp(18px,3vw,26px);color:${your?'#f2c94c':'#f7f1e3'}">${your?'Your turn':esc(g.players[g.turn].name)+'’s turn'}</div>
+    </div>
     <div style="font-size:14px;color:rgba(247,241,227,.75);max-width:300px;margin:4px auto 0">${phaseMsgTxt(g,m)}</div>
    </div>
    <div style="display:flex;gap:16px">${pilesHTML}</div>
@@ -790,12 +868,14 @@ function overlaysHTML(){
  }
  else if(aw&&aw.actor===m){
   if(aw.type==='keep'){
-   const kbtn=(w,c)=>`<button data-a="keep" data-g='{"w":"${w}"}' class="cardbtn" style="border-radius:12px">${cardHTML(c,150)}<div style="font-weight:800;margin-top:8px;color:#2a2723;text-align:center">Keep this</div></button>`;
+   const kbtn=(w,c)=>`<button id="ftKeep${w}" data-a="keep" data-g='{"w":"${w}"}' class="cardbtn" style="border-radius:12px">${cardHTML(c,150)}<div style="font-weight:800;margin-top:8px;color:#2a2723;text-align:center">Keep this</div></button>`;
    inner=`<h3 class="ovh">Keep one card</h3><p class="ovp">The other goes face-up onto a discard pile. Only you can see these.</p>
     <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap">${kbtn('a',aw.a)}${kbtn('b',aw.b)}</div>`;
   }
   else if(aw.type==='discard'){
-   inner=`<h3 class="ovh">Discard ${esc(aw.other.n)}</h3><p class="ovp">Choose which pile receives it, face-up.</p>
+   inner=`<h3 class="ovh">Discard ${esc(aw.other.n)}</h3>
+    <div style="display:flex;justify-content:center;margin-bottom:10px"><div id="ftDiscardCard">${cardHTML(aw.other,90)}</div></div>
+    <p class="ovp">Choose which pile receives it, face-up.</p>
     <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;align-items:flex-start">
     ${[0,1].map(i=>{const pl=APP.g.piles[i];
      return `<button data-a="discard" data-g='{"p":${i}}' class="opt" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px">
