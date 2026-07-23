@@ -202,7 +202,8 @@ function flyCard(o){
  if(!fr.width&&!fr.height&&!fr.left&&!fr.top)return;
  const w=Math.min(60,Math.max(36,fr.width||40)),h=w*1.4;
  const x=fr.left+fr.width/2-w/2,y=fr.top+fr.height/2-h/2;
- const tx=(tr.left+tr.width/2)-(fr.left+fr.width/2),ty=(tr.top+tr.height/2)-(fr.top+fr.height/2);
+ /* spread fans simultaneous flights apart so they read as separate cards */
+ const tx=(tr.left+tr.width/2)-(fr.left+fr.width/2)+(o.spread||0),ty=(tr.top+tr.height/2)-(fr.top+fr.height/2);
  const el=document.createElement('div');
  el.className='flycard';
  el.style.cssText='position:fixed;left:0;top:0;width:'+w+'px;height:'+h+'px;transform:translate('+x+'px,'+y+'px)';
@@ -359,24 +360,27 @@ function apply(a,from){
    me.hand.push(c1);me.last='drew the last deck card';g.phase='act';glog(me.name+' drew the last deck card.');
    if(from===APP.myIdx){flashEnter(c1.id);toast('Only one card remained — it goes straight to your hand.')}else flashOpp();
    mermaidCheck(from);break}
+  /* both drawn cards travel to the actor's hand at once, face-down — the keep dialog
+     then reveals them, so choosing one needs no further motion */
+  flyCard({fromId:'ftDeck',toId:handAnchor(from),back:true,spread:-26});
+  flyCard({fromId:'ftDeck',toId:handAnchor(from),back:true,spread:26});
+  if(from!==APP.myIdx)flashOpp();
   g.awaitA={type:'keep',actor:from,a:c1,b:c2};
   break}
  case 'keep':{
   if(!aw||aw.type!=='keep'||aw.actor!==from)return;
   const kept=a.which==='a'?aw.a:aw.b,other=a.which==='a'?aw.b:aw.a;
-  const meSide=from===APP.myIdx;
-  flyCard({fromId:meSide?('ftKeep'+a.which):'ftDeck',toId:handAnchor(from),card:meSide?kept:null,back:!meSide});
+  /* both cards already flew to the hand on 'draw' — keeping one is deliberately silent */
   me.hand.push(kept);me.last='drew from the deck';blip();
-  if(meSide)flashEnter(kept.id);else flashOpp();
   const ei=g.piles.findIndex(pl=>pl.length===0);
   if(ei>=0){
-   flyCard({fromId:meSide?('ftKeep'+(a.which==='a'?'b':'a')):'ftDeck',toId:'ftPile'+ei,card:other});
+   flyCard({fromId:handAnchor(from),toId:'ftPile'+ei,card:other});
    g.piles[ei].push(other);kickPile(ei);g.awaitA=null;g.phase='act';glog(me.name+' drew two and kept one; the discard refilled the empty pile '+(ei?'B':'A')+'.');mermaidCheck(from);break}
   g.awaitA={type:'discard',actor:from,other};
   break}
  case 'discard':{
   if(!aw||aw.type!=='discard'||aw.actor!==from)return;
-  flyCard({fromId:from===APP.myIdx?'ftDiscardCard':'ftDeck',toId:'ftPile'+a.pile,card:aw.other});
+  flyCard({fromId:handAnchor(from),toId:'ftPile'+a.pile,card:aw.other});
   g.piles[a.pile].push(aw.other);kickPile(a.pile);g.awaitA=null;g.phase='act';
   glog(me.name+' drew from the deck and discarded to pile '+(a.pile?'B':'A')+'.');
   mermaidCheck(from);
@@ -868,13 +872,13 @@ function overlaysHTML(){
  }
  else if(aw&&aw.actor===m){
   if(aw.type==='keep'){
-   const kbtn=(w,c)=>`<button id="ftKeep${w}" data-a="keep" data-g='{"w":"${w}"}' class="cardbtn" style="border-radius:12px">${cardHTML(c,150)}<div style="font-weight:800;margin-top:8px;color:#2a2723;text-align:center">Keep this</div></button>`;
+   const kbtn=(w,c)=>`<button data-a="keep" data-g='{"w":"${w}"}' class="cardbtn" style="border-radius:12px">${cardHTML(c,150)}<div style="font-weight:800;margin-top:8px;color:#2a2723;text-align:center">Keep this</div></button>`;
    inner=`<h3 class="ovh">Keep one card</h3><p class="ovp">The other goes face-up onto a discard pile. Only you can see these.</p>
     <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap">${kbtn('a',aw.a)}${kbtn('b',aw.b)}</div>`;
   }
   else if(aw.type==='discard'){
    inner=`<h3 class="ovh">Discard ${esc(aw.other.n)}</h3>
-    <div style="display:flex;justify-content:center;margin-bottom:10px"><div id="ftDiscardCard">${cardHTML(aw.other,90)}</div></div>
+    <div style="display:flex;justify-content:center;margin-bottom:10px">${cardHTML(aw.other,90)}</div>
     <p class="ovp">Choose which pile receives it, face-up.</p>
     <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;align-items:flex-start">
     ${[0,1].map(i=>{const pl=APP.g.piles[i];
