@@ -58,64 +58,62 @@ input{font:inherit}
 <script>
 'use strict';
 /* ===================== game data ===================== */
-const COLORS=['blue','coral','green','plum'];
+/* Card art comes from the real deck: cards.jpg is a 10x6 grid of 149x208 cells
+   (1490x1248), one cell per distinct card face, laid out in reading order and
+   grouped by type. The Mermaid occupies a single cell but appears 4x in the deck.
+   SHEET is indexed by cell number, so index%10 = sprite column, index/10 = row.
+   Each card's colour is its photographic background; the totals below were read
+   back off the sheet pixel-by-pixel and match the published distribution:
+   darkblue 9, lightblue 9, black 8, yellow 8, green 6, white 4 (the Mermaids),
+   purple 4, grey 4, peach 3, pink 2, orange 1 = 58. */
+const SHEET=[
+ /* r0 */ 'mermaid:white','crab:darkblue','crab:darkblue','crab:lightblue','crab:lightblue','crab:black','crab:yellow','crab:yellow','crab:green','crab:grey',
+ /* r1 */ 'boat:darkblue','boat:darkblue','boat:lightblue','boat:lightblue','boat:black','boat:black','boat:yellow','boat:yellow','fish:darkblue','fish:darkblue',
+ /* r2 */ 'fish:lightblue','fish:black','fish:black','fish:yellow','fish:green','swimmer:darkblue','swimmer:lightblue','swimmer:black','swimmer:yellow','swimmer:peach',
+ /* r3 */ 'shark:darkblue','shark:lightblue','shark:black','shark:green','shark:purple','shell:darkblue','shell:lightblue','shell:black','shell:yellow','shell:green',
+ /* r4 */ 'shell:grey','octopus:lightblue','octopus:yellow','octopus:green','octopus:purple','octopus:grey','penguin:purple','penguin:peach','penguin:pink','sailor:pink',
+ /* r5 */ 'sailor:orange','lighthouse:purple','shoal:grey','colony:green','captain:peach'
+];
+const SHEET_URL='cards.jpg', BACK_URL='card-back.jpg', SHEET_COLS=10, SHEET_ROWS=6;
 const DEFS=[
- {t:'crab',n:'Tidepool Crab',count:9,kind:'pair',eff:'Play a pair: look through either discard pile and take any card from it.'},
- {t:'boat',n:'Paper Skiff',count:8,kind:'pair',eff:'Play a pair: immediately take another turn — draw or take a card and keep playing.'},
- {t:'fish',n:'Ribbon Fish',count:7,kind:'pair',eff:'Play a pair: draw the top card of the deck into your hand.'},
- {t:'swimmer',n:'Wave Swimmer',count:5,kind:'pair',eff:'Play with a Shark: steal a random card from your opponent.'},
- {t:'shark',n:'Paper Shark',count:5,kind:'pair',eff:'Play with a Swimmer: steal a random card from your opponent.'},
+ {t:'crab',n:'Crab',count:9,kind:'pair',eff:'Play a pair: look through either discard pile and take any card from it.'},
+ {t:'boat',n:'Boat',count:8,kind:'pair',eff:'Play a pair: immediately take another turn — draw or take a card and keep playing.'},
+ {t:'fish',n:'Fish',count:7,kind:'pair',eff:'Play a pair: draw the top card of the deck into your hand.'},
+ {t:'swimmer',n:'Swimmer',count:5,kind:'pair',eff:'Play with a Shark: steal a random card from your opponent.'},
+ {t:'shark',n:'Shark',count:5,kind:'pair',eff:'Play with a Swimmer: steal a random card from your opponent.'},
  {t:'mermaid',n:'Mermaid',count:4,kind:'mermaid',eff:'Scores 1 point per card of one of your most common colors — largest group first, no color scored twice. Reveal all four Mermaids to win the game instantly.'},
- {t:'shell',n:'Spiral Shell',count:6,kind:'collect',eff:'Collection: 0, 2, 4, 6, 8, 10 points for 1–6 Shells.'},
- {t:'octopus',n:'Ink Octopus',count:5,kind:'collect',eff:'Collection: 0, 3, 6, 9, 12 points for 1–5 Octopuses.'},
- {t:'penguin',n:'Cove Penguin',count:3,kind:'collect',eff:'Collection: 1, 3, 5 points for 1–3 Penguins.'},
- {t:'sailor',n:'Deckhand',count:2,kind:'collect',eff:'Collection: 0 points alone, 5 points as a pair.'},
- {t:'lighthouse',n:'The Lighthouse',count:1,kind:'mult',eff:'Scores 1 point for every Boat you have. Does not count as a Boat.'},
+ {t:'shell',n:'Shell',count:6,kind:'collect',eff:'Collection: 0, 2, 4, 6, 8, 10 points for 1–6 Shells.'},
+ {t:'octopus',n:'Octopus',count:5,kind:'collect',eff:'Collection: 0, 3, 6, 9, 12 points for 1–5 Octopuses.'},
+ {t:'penguin',n:'Penguin',count:3,kind:'collect',eff:'Collection: 1, 3, 5 points for 1–3 Penguins.'},
+ {t:'sailor',n:'Sailor',count:2,kind:'collect',eff:'Collection: 0 points alone, 5 points as a pair.'},
+ {t:'lighthouse',n:'Lighthouse',count:1,kind:'mult',eff:'Scores 1 point for every Boat you have. Does not count as a Boat.'},
  {t:'shoal',n:'Shoal of Fish',count:1,kind:'mult',eff:'Scores 1 point for every Fish you have. Does not count as a Fish.'},
  {t:'colony',n:'Penguin Colony',count:1,kind:'mult',eff:'Scores 2 points for every Penguin you have. Does not count as a Penguin.'},
- {t:'captain',n:'The Captain',count:1,kind:'mult',eff:'Scores 3 points for every Sailor you have. Does not count as a Sailor.'}
+ {t:'captain',n:'Captain',count:1,kind:'mult',eff:'Scores 3 points for every Sailor you have. Does not count as a Sailor.'}
 ];
-const MERMS=[{n:'Mermaid of Foam',acc:'blue'},{n:'Mermaid of Dawn',acc:'coral'},{n:'Mermaid of Kelp',acc:'green'},{n:'Mermaid of Dusk',acc:'plum'}];
-const MULTC={lighthouse:'blue',shoal:'green',colony:'plum',captain:'coral'};
+const COLOR_L={darkblue:'dark blue',lightblue:'light blue',black:'black',yellow:'yellow',green:'green',grey:'grey',purple:'purple',peach:'light orange',pink:'pink',orange:'orange',white:'white'};
 const LAD={shell:[0,0,2,4,6,8,10],octopus:[0,0,3,6,9,12],penguin:[0,1,3,5],sailor:[0,0,5]};
-const MUL={lighthouse:['boat',1,'The Lighthouse'],shoal:['fish',1,'Shoal of Fish'],colony:['penguin',2,'Penguin Colony'],captain:['sailor',3,'The Captain']};
+const MUL={lighthouse:['boat',1,'Lighthouse'],shoal:['fish',1,'Shoal of Fish'],colony:['penguin',2,'Penguin Colony'],captain:['sailor',3,'Captain']};
 const KIND_L={pair:'Action pair',collect:'Collection',mult:'Multiplier',mermaid:'Mermaid'};
 const TARGET=40; /* 2 players */
 const RT=[
- {l:'Setup',body:['Folded Tides is played with a 58-card deck. This version is head-to-head for 2 players over the internet.','At the start of each round the deck is shuffled, placed face-down in the middle, and two cards are flipped to start two separate face-up discard piles.','Both players begin each round with an empty hand. The player who did not end the previous round leads the next one.','First to 40 total points wins the match.']},
+ {l:'Setup',body:['Played with the standard 58-card deck. This version is head-to-head for 2 players over the internet.','At the start of each round the deck is shuffled, placed face-down in the middle, and two cards are flipped to start two separate face-up discard piles.','Both players begin each round with an empty hand. The player who did not end the previous round leads the next one.','First to 40 total points wins the match.']},
  {l:'Your turn',body:['Begin your turn by taking exactly one card, in one of two ways:','Draw the top two deck cards, keep one, and place the other face-up on either discard pile. If a pile is empty, your discard must go there.','Or take the visible top card of either discard pile.','After taking a card, you may play any number of valid pairs, then end your turn.']},
  {l:'Pairs & actions',body:['Two Crabs: look through one discard pile and take any card from it.','Two Boats: take another full turn immediately after this one.','Two Fish: draw the top card of the deck into your hand.','A Swimmer and a Shark together: steal one random card from your opponent’s hand.','Every pair is also worth 1 point at scoring — whether played face-up or still in your hand.']},
- {l:'Scoring',body:['Shells score 0 / 2 / 4 / 6 / 8 / 10 points for 1–6 cards. Octopuses: 0 / 3 / 6 / 9 / 12. Penguins: 1 / 3 / 5. Sailors: 0 alone, 5 as a pair.','The Lighthouse scores 1 point per Boat, the Shoal of Fish 1 per Fish, the Penguin Colony 2 per Penguin, and the Captain 3 per Sailor.','Each Mermaid scores 1 point per card of one of your most common colors — largest group first, and no color counts twice. Mermaids themselves are pearl-white cards.','Your color bonus is the size of your single largest color group. It only comes into play during Last Chance.']},
+ {l:'Scoring',body:['Shells score 0 / 2 / 4 / 6 / 8 / 10 points for 1–6 cards. Octopuses: 0 / 3 / 6 / 9 / 12. Penguins: 1 / 3 / 5. Sailors: 0 alone, 5 as a pair.','The Lighthouse scores 1 point per Boat, the Shoal of Fish 1 per Fish, the Penguin Colony 2 per Penguin, and the Captain 3 per Sailor.','Each Mermaid scores 1 point per card of one of your most common colors — largest group first, and no color counts twice. Mermaids themselves are white cards.','Your color bonus is the size of your single largest color group. It only comes into play during Last Chance.']},
  {l:'Ending a round',body:['If you have 7 or more visible points after your actions, you may end the round.','STOP: the round ends immediately, both hands are revealed, and everyone scores their cards in full.','LAST CHANCE: reveal your hand and bet it stays the best. Your opponent gets exactly one final turn, then reveals; a revealed hand is safe from stealing.','If your card score ties or beats your opponent’s, you score your cards plus your color bonus, while they score only their color bonus. If they beat you, they score in full and you keep only your color bonus.','If the deck runs out at the end of any turn, the round ends at once and nobody scores.']},
- {l:'Mermaid victory',body:['Mermaids are pearl-white cards that score alongside your biggest color groups.','If you ever hold all four Mermaids at once, reveal them — you win the entire game immediately, regardless of score.']}
+ {l:'Mermaid victory',body:['Mermaids are white cards that score alongside your biggest color groups.','If you ever hold all four Mermaids at once, reveal them — you win the entire game immediately, regardless of score.']}
 ];
-const C={blue:'#2f7fae',coral:'#e8734a',green:'#5aa88a',plum:'#8a5a8f',pearl:'#b3a37a'};
-const SOFT={blue:'#d9e9f1',coral:'#f8e1d5',green:'#dcede5',plum:'#e8dcea',pearl:'#f1ead7'};
-const SYM={blue:'●',coral:'▲',green:'■',plum:'◆',pearl:'✦'};
-const PT={crab:'Pair = 1 pt · dig a pile',boat:'Pair = 1 pt · extra turn',fish:'Pair = 1 pt · draw a card',swimmer:'+ Shark = 1 pt · steal',shark:'+ Swimmer = 1 pt · steal',mermaid:'1 pt per best-color card',shell:'Set: 0·2·4·6·8·10',octopus:'Set: 0·3·6·9·12',penguin:'Set: 1·3·5',sailor:'Set: 0·5',lighthouse:'+1 pt per Boat',shoal:'+1 pt per Fish',colony:'+2 pts per Penguin',captain:'+3 pts per Sailor'};
+/* swatch hexes sampled from the card backgrounds on the sheet */
+const C={darkblue:'#154977',lightblue:'#7fcdd2',black:'#2a333c',yellow:'#fbf07f',green:'#a8d6a8',grey:'#9ea3a3',purple:'#a094c4',peach:'#fcdcb8',pink:'#f7b8c8',orange:'#f6975a',white:'#e5e9f5'};
 
 function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
-/* ===================== card renderer (ported from Card.dc.html) ===================== */
-function cardArt(t,hex,acc){
- switch(t){
- case 'crab':return `<div style="position:absolute;left:10%;top:20%;width:17%;height:17%;background:${hex};border-radius:50% 50% 50% 12%"></div><div style="position:absolute;right:10%;top:20%;width:17%;height:17%;background:${hex};border-radius:50% 50% 12% 50%"></div><div style="position:absolute;left:24%;top:32%;width:52%;height:36%;background:${hex};border-radius:48% 48% 42% 42%;box-shadow:0 .15em 0 rgba(42,39,35,.15)"></div><div style="position:absolute;left:36%;top:38%;width:9%;aspect-ratio:1;background:#f7f1e3;border-radius:50%"><div style="position:absolute;left:28%;top:28%;width:46%;height:46%;background:#2a2723;border-radius:50%"></div></div><div style="position:absolute;left:55%;top:38%;width:9%;aspect-ratio:1;background:#f7f1e3;border-radius:50%"><div style="position:absolute;left:28%;top:28%;width:46%;height:46%;background:#2a2723;border-radius:50%"></div></div>`;
- case 'boat':return `<div style="position:absolute;left:48.5%;top:16%;width:3%;height:38%;background:#4a443c"></div><div style="position:absolute;left:52%;top:15%;width:26%;height:34%;background:#efe6d1;clip-path:polygon(0 0,100% 100%,0 100%);box-shadow:0 .1em 0 rgba(42,39,35,.15)"></div><div style="position:absolute;left:22%;top:52%;width:56%;height:22%;background:${hex};clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)"></div>`;
- case 'fish':return `<div style="position:absolute;left:60%;top:36%;width:20%;height:28%;background:${hex};clip-path:polygon(100% 0,0 50%,100% 100%);opacity:.85"></div><div style="position:absolute;left:20%;top:34%;width:46%;height:32%;background:${hex};border-radius:50% 60% 60% 50%"></div><div style="position:absolute;left:27%;top:42%;width:9%;aspect-ratio:1;background:#f7f1e3;border-radius:50%"><div style="position:absolute;left:28%;top:28%;width:46%;height:46%;background:#2a2723;border-radius:50%"></div></div><div style="position:absolute;left:16%;top:20%;width:6%;aspect-ratio:1;background:rgba(255,255,255,.8);border-radius:50%"></div><div style="position:absolute;left:10%;top:32%;width:4%;aspect-ratio:1;background:rgba(255,255,255,.7);border-radius:50%"></div>`;
- case 'swimmer':return `<div style="position:absolute;left:30%;top:24%;width:15%;aspect-ratio:1;background:#efe0c4;border-radius:50%"></div><div style="position:absolute;left:38%;top:36%;width:34%;height:10%;background:${hex};border-radius:1em;transform:rotate(-16deg)"></div><div style="position:absolute;left:70%;top:26%;width:7%;aspect-ratio:1;background:rgba(255,255,255,.85);border-radius:50%"></div><div style="position:absolute;left:78%;top:36%;width:5%;aspect-ratio:1;background:rgba(255,255,255,.7);border-radius:50%"></div><div style="position:absolute;left:-5%;width:110%;top:52%;height:8%;background:rgba(255,255,255,.6);border-radius:50%"></div>`;
- case 'shark':return `<div style="position:absolute;left:38%;top:22%;width:22%;height:28%;background:${hex};clip-path:polygon(0 100%,25% 0,100% 100%)"></div><div style="position:absolute;left:-5%;width:110%;top:50%;height:8%;background:rgba(255,255,255,.65);border-radius:50%"></div><div style="position:absolute;left:24%;top:58%;width:52%;height:16%;background:${hex};opacity:.35;border-radius:50%"></div>`;
- case 'mermaid':return `<div style="position:absolute;left:28%;top:18%;width:26%;height:28%;background:${acc};border-radius:52% 48% 40% 62%"></div><div style="position:absolute;left:34%;top:23%;width:15%;aspect-ratio:1;background:#efe0c4;border-radius:50%"></div><div style="position:absolute;left:38%;top:46%;width:28%;height:20%;background:${acc};border-radius:0 62% 22% 62%;transform:rotate(18deg)"></div><div style="position:absolute;left:62%;top:38%;width:15%;height:15%;background:${acc};clip-path:polygon(0 100%,50% 0,100% 100%)"></div><div style="position:absolute;left:16%;top:56%;width:6%;aspect-ratio:1;background:#fff;border-radius:50%;box-shadow:0 0 .3em rgba(255,255,255,.9)"></div><div style="position:absolute;left:24%;top:66%;width:4%;aspect-ratio:1;background:#fff;border-radius:50%"></div>`;
- case 'shell':return `<div style="position:absolute;left:27%;top:24%;width:46%;aspect-ratio:1;background:${hex};border-radius:50%;box-shadow:0 .15em 0 rgba(42,39,35,.15)"></div><div style="position:absolute;left:35%;top:32%;width:30%;aspect-ratio:1;background:rgba(255,255,255,.6);border-radius:50%"></div><div style="position:absolute;left:43%;top:40%;width:14%;aspect-ratio:1;background:${hex};border-radius:50%"></div>`;
- case 'octopus':return `<div style="position:absolute;left:31%;top:18%;width:38%;height:36%;background:${hex};border-radius:50% 50% 44% 44%"></div><div style="position:absolute;left:28%;top:48%;width:8%;height:26%;background:${hex};opacity:.85;border-radius:1em;transform:rotate(14deg)"></div><div style="position:absolute;left:41%;top:52%;width:8%;height:26%;background:${hex};opacity:.85;border-radius:1em;transform:rotate(-6deg)"></div><div style="position:absolute;left:53%;top:52%;width:8%;height:26%;background:${hex};opacity:.85;border-radius:1em;transform:rotate(6deg)"></div><div style="position:absolute;left:65%;top:48%;width:8%;height:26%;background:${hex};opacity:.85;border-radius:1em;transform:rotate(-14deg)"></div><div style="position:absolute;left:40%;top:30%;width:8%;aspect-ratio:1;background:#f7f1e3;border-radius:50%"><div style="position:absolute;left:28%;top:28%;width:46%;height:46%;background:#2a2723;border-radius:50%"></div></div><div style="position:absolute;left:53%;top:30%;width:8%;aspect-ratio:1;background:#f7f1e3;border-radius:50%"><div style="position:absolute;left:28%;top:28%;width:46%;height:46%;background:#2a2723;border-radius:50%"></div></div>`;
- case 'penguin':return `<div style="position:absolute;left:33%;top:20%;width:34%;height:56%;background:#33302b;border-radius:50% 50% 42% 42%"></div><div style="position:absolute;left:40%;top:38%;width:20%;height:34%;background:#efe6d1;border-radius:50% 50% 40% 40%"></div><div style="position:absolute;left:47%;top:30%;width:10%;height:8%;background:${hex};clip-path:polygon(0 0,100% 50%,0 100%)"></div><div style="position:absolute;left:41%;top:26%;width:5%;aspect-ratio:1;background:#f7f1e3;border-radius:50%"></div>`;
- case 'sailor':return `<div style="position:absolute;left:31%;top:54%;width:38%;height:26%;background:${hex};border-radius:.6em .6em 0 0"></div><div style="position:absolute;left:39%;top:28%;width:22%;aspect-ratio:1;background:#efe0c4;border-radius:50%"></div><div style="position:absolute;left:36%;top:20%;width:28%;height:11%;background:#efe6d1;border-radius:1em 1em 0 0;border-bottom:.18em solid ${hex}"></div>`;
- case 'lighthouse':return `<div style="position:absolute;left:34%;top:4%;width:32%;height:22%;background:rgba(242,201,76,.4);border-radius:50%"></div><div style="position:absolute;left:43%;top:10%;width:14%;height:9%;background:#f2c94c;border-radius:.2em"></div><div style="position:absolute;left:39%;top:19%;width:22%;height:58%;background:#efe6d1;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)"></div><div style="position:absolute;left:40%;top:32%;width:20%;height:10%;background:${hex}"></div><div style="position:absolute;left:39%;top:52%;width:22%;height:10%;background:${hex}"></div>`;
- case 'shoal':return `<div style="position:absolute;left:14%;top:22%;width:26%;height:18%;background:${hex};border-radius:50% 60% 60% 50%"></div><div style="position:absolute;left:37%;top:24%;width:10%;height:14%;background:${hex};clip-path:polygon(100% 0,0 50%,100% 100%);opacity:.8"></div><div style="position:absolute;left:42%;top:42%;width:26%;height:18%;background:${hex};opacity:.85;border-radius:50% 60% 60% 50%"></div><div style="position:absolute;left:65%;top:44%;width:10%;height:14%;background:${hex};clip-path:polygon(100% 0,0 50%,100% 100%);opacity:.7"></div><div style="position:absolute;left:20%;top:60%;width:26%;height:18%;background:${hex};opacity:.7;border-radius:50% 60% 60% 50%"></div><div style="position:absolute;left:43%;top:62%;width:10%;height:14%;background:${hex};clip-path:polygon(100% 0,0 50%,100% 100%);opacity:.6"></div>`;
- case 'colony':return `<div style="position:absolute;left:16%;top:34%;width:20%;height:40%;background:#33302b;border-radius:50% 50% 42% 42%"></div><div style="position:absolute;left:20%;top:46%;width:12%;height:24%;background:#efe6d1;border-radius:50%"></div><div style="position:absolute;left:41%;top:24%;width:22%;height:50%;background:#33302b;border-radius:50% 50% 42% 42%"></div><div style="position:absolute;left:45.5%;top:38%;width:13%;height:30%;background:#efe6d1;border-radius:50%"></div><div style="position:absolute;left:68%;top:38%;width:19%;height:36%;background:#33302b;border-radius:50% 50% 42% 42%"></div><div style="position:absolute;left:71.5%;top:48%;width:12%;height:22%;background:#efe6d1;border-radius:50%"></div>`;
- case 'captain':return `<div style="position:absolute;left:31%;top:54%;width:38%;height:26%;background:${hex};border-radius:.6em .6em 0 0"></div><div style="position:absolute;left:46%;top:60%;width:8%;height:8%;background:#f2c94c;transform:rotate(45deg)"></div><div style="position:absolute;left:39%;top:29%;width:22%;aspect-ratio:1;background:#efe0c4;border-radius:50%"></div><div style="position:absolute;left:33%;top:24%;width:34%;height:5%;background:#33302b;border-radius:1em"></div><div style="position:absolute;left:38%;top:14%;width:24%;height:11%;background:#33302b;border-radius:.4em .4em 0 0"></div>`;
- }
- return '';
+/* ===================== card renderer (real deck sprite) ===================== */
+function spritePos(cell){
+ const cx=cell%SHEET_COLS, cy=Math.floor(cell/SHEET_COLS);
+ return (cx*100/(SHEET_COLS-1)).toFixed(4)+'% '+(cy*100/(SHEET_ROWS-1)).toFixed(4)+'%';
 }
 function cardHTML(card,w,o){
  o=o||{};
@@ -125,12 +123,12 @@ function cardHTML(card,w,o){
  const anim=o.glow?'ftPulse 1.8s ease-in-out infinite':'none';
  const fade=o.dim?.45:1;
  const outer=`class="pcard" style="font-size:${fs}px;transform:${lift};box-shadow:${shadow};animation:${anim};opacity:${fade}"`;
+ const skin='position:absolute;inset:0;border-radius:.7em;overflow:hidden;background-repeat:no-repeat';
  if(o.back){
-  return `<div ${outer}><div style="position:absolute;inset:0;background:#22335a;border-radius:.7em;overflow:hidden;border:.16em solid #ede4cf"><div style="position:absolute;left:-10%;width:120%;top:12%;height:1.2em;background:#2b3f6c;border-radius:50%"></div><div style="position:absolute;left:-10%;width:120%;top:32%;height:1.2em;background:#33497c;border-radius:50%"></div><div style="position:absolute;left:-10%;width:120%;top:72%;height:1.2em;background:#2b3f6c;border-radius:50%"></div><div style="position:absolute;left:50%;top:50%;width:3.4em;height:3.4em;transform:translate(-50%,-50%) rotate(45deg);background:#ede4cf;border-radius:.5em;box-shadow:0 .15em 0 rgba(8,14,28,.3)"></div><div style="position:absolute;left:50%;top:50%;width:2em;height:2em;transform:translate(-50%,-50%) rotate(45deg);background:#e8734a;border-radius:.3em"></div><div style="position:absolute;left:50%;top:50%;width:.9em;height:.9em;transform:translate(-50%,-50%) rotate(45deg);background:#22335a;border-radius:.15em"></div></div></div>`;
+  return `<div ${outer}><div style="${skin};background-image:url('${BACK_URL}');background-size:100% 100%"></div></div>`;
  }
- const hex=C[card.color]||C.blue, soft=SOFT[card.color]||SOFT.blue, sym=SYM[card.color]||'●', acc=C[card.acc||'plum'];
- const footer=(w>=64)?`<div style="position:absolute;left:.5em;right:.5em;bottom:.45em;height:1.5em;display:flex;align-items:center;justify-content:center;background:rgba(42,39,35,.07);border-radius:.5em;font-size:.68em;font-weight:800;color:#4a443c;text-align:center;line-height:1;padding:0 .3em">${PT[card.t]||''}</div>`:'';
- return `<div ${outer}><div style="position:absolute;inset:0;background:#f7f1e3;border-radius:.7em;overflow:hidden;border:.08em solid rgba(42,39,35,.15)"><div style="position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(42,39,35,.025) 0 .2em,transparent .2em .5em);pointer-events:none;z-index:5"></div><div style="display:flex;align-items:center;gap:.4em;padding:.5em .55em 0"><div style="width:1.5em;height:1.5em;flex:none;border-radius:.45em;background:${hex};color:#f7f1e3;display:flex;align-items:center;justify-content:center;font-size:.95em;box-shadow:0 .1em 0 rgba(42,39,35,.2)">${sym}</div><div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:.92em;color:#2a2723;line-height:1.05">${esc(card.n)}</div></div><div style="position:absolute;left:.5em;right:.5em;top:2.5em;bottom:2.2em;background:${soft};border-radius:14% 9% 12% 10% / 9% 13% 8% 12%;overflow:hidden;box-shadow:inset 0 .1em .3em rgba(42,39,35,.12)"><div style="position:absolute;left:-8%;bottom:-8%;width:116%;height:26%;background:rgba(255,255,255,.55);border-radius:45% 55% 0 0"></div><div style="position:absolute;left:-8%;bottom:-12%;width:116%;height:22%;background:${hex};opacity:.3;border-radius:55% 45% 0 0"></div>${cardArt(card.t,hex,acc)}</div>${footer}</div></div>`;
+ const cell=(card&&typeof card.cell==='number')?card.cell:0;
+ return `<div ${outer}><div style="${skin};background-image:url('${SHEET_URL}');background-size:${SHEET_COLS*100}% ${SHEET_ROWS*100}%;background-position:${spritePos(cell)}"></div></div>`;
 }
 /* ===================== app state ===================== */
 const APP={
@@ -228,7 +226,12 @@ function playedAnchor(from){return from===APP.myIdx?'ftMyPlayed':'ftOppPlayed'}
 
 function buildDeck(rng){
  let id=0;const deck=[];
- DEFS.forEach(d=>{for(let i=0;i<d.count;i++)deck.push({id:'c'+(id++),t:d.t,n:d.t==='mermaid'?MERMS[i].n:d.n,color:d.kind==='mermaid'?'pearl':(d.kind==='mult'?MULTC[d.t]:COLORS[i%4]),acc:d.t==='mermaid'?MERMS[i].acc:undefined})});
+ SHEET.forEach((entry,cell)=>{
+  const [t,color]=entry.split(':');
+  const d=DEFS.find(x=>x.t===t);
+  const copies=(t==='mermaid')?4:1;   /* one sheet cell, four physical cards */
+  for(let i=0;i<copies;i++)deck.push({id:'c'+(id++),t,n:d.n,color,cell});
+ });
  for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
  return deck;
 }
@@ -791,7 +794,7 @@ function tableHTML(){
  const handCards=me.hand.map((c,i)=>{
   const sel=APP.sel.includes(i);
   const enter=APP.enterId===c.id?';animation:ftCardIn .46s cubic-bezier(.22,1,.36,1) both':'';
-  return `<button id="ftCard${i}" data-a="card" data-g='{"i":${i}}' aria-label="${esc(c.n)}, ${esc(c.color)}${sel?', selected':''}" class="cardbtn" style="margin-left:${i===0?'0':overlap}${enter}">
+  return `<button id="ftCard${i}" data-a="card" data-g='{"i":${i}}' aria-label="${esc(c.n)}, ${esc(COLOR_L[c.color]||c.color)}${sel?', selected':''}" class="cardbtn" style="margin-left:${i===0?'0':overlap}${enter}">
    ${cardHTML(c,S.handW,{sel,glow:canAct&&APP.sel.length===0&&pairable(c)})}
    ${sel?`<span data-a="inspect" data-g='{"i":${i}}' role="button" aria-label="Inspect card" style="position:absolute;top:-16px;right:-4px;width:26px;height:26px;border-radius:50%;background:#f2c94c;color:#22335a;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.4)">i</span>`:''}
   </button>`;
